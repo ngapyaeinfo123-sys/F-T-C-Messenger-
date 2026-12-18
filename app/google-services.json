@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "58068676211",
+    "project_id": "ftc-messenger",
+    "storage_bucket": "ftc-messenger.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:58068676211:android:f2d02649fb65810629c406",
+        "android_client_info": {
+          "package_name": "com.ftcmessenger.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCUhRZC351JwDZrkFUVKEPd_VE6tWSIX7s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
