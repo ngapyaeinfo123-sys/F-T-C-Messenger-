@@ -1,0 +1,50 @@
+package com.ftcmessenger.app
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
+
+object FirebaseManager {
+
+    val auth: FirebaseAuth = FirebaseAuth.getInstance()
+    val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+
+    fun currentUid(): String? {
+        return auth.currentUser?.uid
+    }
+
+    fun makeFtcId(uid: String): String {
+        return "FTC" + uid.take(8).uppercase()
+    }
+
+    fun sendMessage(
+        chatId: String,
+        message: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = currentUid()
+
+        if (uid == null) {
+            onError("Please login first")
+            return
+        }
+
+        val data = hashMapOf<String, Any>(
+            "senderId" to uid,
+            "text" to message,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+
+        db.collection("chats")
+            .document(chatId)
+            .collection("messages")
+            .add(data)
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener {
+                onError(it.message ?: "Message failed")
+            }
+    }
+}
