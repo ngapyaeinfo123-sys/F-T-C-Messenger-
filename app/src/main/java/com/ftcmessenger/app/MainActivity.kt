@@ -59,87 +59,62 @@ class MainActivity : Activity() {
             inputType = 129
         }
 
-        val login = Button(this).apply {
-            text = "LOGIN"
-        }
-
-        val register = Button(this).apply {
-            text = "CREATE ACCOUNT"
-        }
+        val login = Button(this).apply { text = "LOGIN" }
+        val register = Button(this).apply { text = "CREATE ACCOUNT" }
 
         root.addView(title)
         root.addView(email)
         root.addView(password)
         root.addView(login)
         root.addView(register)
-
         setContentView(root)
 
         login.setOnClickListener {
             val e = email.text.toString().trim()
             val p = password.text.toString()
-
             if (e.isEmpty() || p.isEmpty()) {
                 toast("Enter email and password")
             } else {
                 auth.signInWithEmailAndPassword(e, p)
-                    .addOnSuccessListener {
-                        saveUserProfile()
-                    }
-                    .addOnFailureListener {
-                        toast(it.message ?: "Login failed")
-                    }
+                    .addOnSuccessListener { saveUserProfile() }
+                    .addOnFailureListener { toast(it.message ?: "Login failed") }
             }
         }
 
         register.setOnClickListener {
             val e = email.text.toString().trim()
             val p = password.text.toString()
-
             if (e.isEmpty() || p.length < 6) {
                 toast("Enter email and password (6 characters minimum)")
             } else {
                 auth.createUserWithEmailAndPassword(e, p)
-                    .addOnSuccessListener {
-                        saveUserProfile()
-                    }
-                    .addOnFailureListener {
-                        toast(it.message ?: "Register failed")
-                    }
+                    .addOnSuccessListener { saveUserProfile() }
+                    .addOnFailureListener { toast(it.message ?: "Register failed") }
             }
         }
     }
 
     private fun saveUserProfile() {
         val user = auth.currentUser ?: return
-        val userId = user.uid
-        val ftcId = "FTC" + userId.take(8).uppercase()
+        val ftcId = "FTC" + user.uid.take(8).uppercase()
+        val userRef = db.collection("users").document(user.uid)
 
-        val userRef = db.collection("users").document(userId)
-
-        userRef.get()
-            .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    showHome(ftcId)
-                } else {
-                    val profile = hashMapOf<String, Any>(
-                        "email" to (user.email ?: ""),
-                        "ftcId" to ftcId,
-                        "createdAt" to FieldValue.serverTimestamp()
-                    )
-
-                    userRef.set(profile)
-                        .addOnSuccessListener {
-                            showHome(ftcId)
-                        }
-                        .addOnFailureListener {
-                            toast("Profile save failed: ${it.message}")
-                        }
-                }
+        userRef.get().addOnSuccessListener { document ->
+            if (document.exists()) {
+                showHome(ftcId)
+            } else {
+                val profile = hashMapOf<String, Any>(
+                    "email" to (user.email ?: ""),
+                    "ftcId" to ftcId,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                userRef.set(profile)
+                    .addOnSuccessListener { showHome(ftcId) }
+                    .addOnFailureListener { toast("Profile save failed: ${it.message}") }
             }
-            .addOnFailureListener {
-                toast("Firestore error: ${it.message}")
-            }
+        }.addOnFailureListener {
+            toast("Firestore error: ${it.message}")
+        }
     }
 
     private fun showHome(ftcId: String) {
@@ -162,28 +137,15 @@ class MainActivity : Activity() {
             setPadding(0, 30, 0, 20)
         }
 
-        val subtitle = TextView(this).apply {
-            text = "Chats"
-            textSize = 22f
-            setTextColor(white)
-        }
-
-        val info = TextView(this).apply {
-            text = "Welcome to FTC Messenger!"
-            textSize = 16f
-            setTextColor(white)
-            setPadding(0, 20, 0, 20)
-        }
-
-        val logout = Button(this).apply {
-            text = "LOG OUT"
-        }
+        val search = Button(this).apply { text = "FIND FRIENDS" }
+        val logout = Button(this).apply { text = "LOG OUT" }
 
         root.addView(title)
         root.addView(idText)
-        root.addView(subtitle)
-        root.addView(info)
+        root.addView(search)
         root.addView(logout)
+
+        search.setOnClickListener { showFriendSearch() }
 
         logout.setOnClickListener {
             auth.signOut()
@@ -193,8 +155,113 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun showFriendSearch() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(25, 40, 25, 20)
+            setBackgroundColor(bg)
+        }
+
+        val title = TextView(this).apply {
+            text = "FIND FRIENDS"
+            textSize = 24f
+            setTextColor(blue)
+        }
+
+        val input = EditText(this).apply {
+            hint = "Enter FTC ID"
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
+        }
+
+        val find = Button(this).apply { text = "SEARCH" }
+        val result = TextView(this).apply {
+            setTextColor(white)
+            textSize = 16f
+        }
+        val back = Button(this).apply { text = "BACK" }
+
+        root.addView(title)
+        root.addView(input)
+        root.addView(find)
+        root.addView(result)
+        root.addView(back)
+        setContentView(root)
+
+        find.setOnClickListener {
+            val targetId = input.text.toString().trim().uppercase()
+            val myUid = auth.currentUser?.uid
+
+            if (targetId.isEmpty()) {
+                toast("Enter FTC ID")
+                return@setOnClickListener
+            }
+
+            if (myUid == null) {
+                toast("Please login again")
+                return@setOnClickListener
+            }
+
+            db.collection("users")
+                .whereEqualTo("ftcId", targetId)
+                .limit(1)
+                .get()
+                .addOnSuccessListener { documents ->
+                    if (documents.isEmpty) {
+                        result.text = "User not found"
+                    } else {
+                        val found = documents.documents[0]
+                        val friendUid = found.id
+
+                        if (friendUid == myUid) {
+                            result.text = "This is your own FTC ID"
+                        } else {
+                            result.text = "Found: $targetId"
+
+                            val add = Button(this).apply {
+                                text = "SEND FRIEND REQUEST"
+                            }
+                            root.addView(add)
+
+                            add.setOnClickListener {
+                                val request = hashMapOf(
+                                    "fromUid" to myUid,
+                                    "toUid" to friendUid,
+                                    "status" to "pending",
+                                    "createdAt" to FieldValue.serverTimestamp()
+                                )
+
+                                db.collection("friendRequests")
+                                    .document("${myUid}_$friendUid")
+                                    .set(request)
+                                    .addOnSuccessListener {
+                                        toast("Friend request sent")
+                                        add.isEnabled = false
+                                    }
+                                    .addOnFailureListener {
+                                        toast("Request failed: ${it.message}")
+                                    }
+                            }
+                        }
+                    }
+                }
+                .addOnFailureListener {
+                    result.text = "Search failed: ${it.message}"
+                }
+        }
+
+        back.setOnClickListener {
+            val user = auth.currentUser
+            if (user != null) {
+                val id = "FTC" + user.uid.take(8).uppercase()
+                showHome(id)
+            } else {
+                showLogin()
+            }
+        }
+    }
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }
-
