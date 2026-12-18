@@ -7,19 +7,27 @@ import android.graphics.Color
 import android.view.Gravity
 import android.widget.*
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 
 class MainActivity : Activity() {
 
     private lateinit var auth: FirebaseAuth
+    private val db = FirebaseFirestore.getInstance()
+
     private val blue = Color.rgb(35, 120, 255)
     private val bg = Color.rgb(10, 14, 25)
     private val white = Color.WHITE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         auth = FirebaseAuth.getInstance()
-        showLogin()
+
+        if (auth.currentUser != null) {
+            saveUserProfile()
+        } else {
+            showLogin()
+        }
     }
 
     private fun showLogin() {
@@ -53,8 +61,6 @@ class MainActivity : Activity() {
 
         val login = Button(this).apply {
             text = "LOGIN"
-            setBackgroundColor(blue)
-            setTextColor(white)
         }
 
         val register = Button(this).apply {
@@ -77,13 +83,11 @@ class MainActivity : Activity() {
                 toast("Enter email and password")
             } else {
                 auth.signInWithEmailAndPassword(e, p)
-                    .addOnCompleteListener { task ->
-                        if (task.isSuccessful) {
-                            toast("Login successful")
-                            showHome()
-                        } else {
-                            toast(task.exception?.message ?: "Login failed")
-                        }
+                    .addOnSuccessListener {
+                        saveUserProfile()
+                    }
+                    .addOnFailureListener {
+                        toast(it.message ?: "Login failed")
                     }
             }
         }
@@ -92,23 +96,53 @@ class MainActivity : Activity() {
             val e = email.text.toString().trim()
             val p = password.text.toString()
 
-            if (e.isEmpty() || p.isEmpty()) {
-                toast("Enter email and password")
+            if (e.isEmpty() || p.length < 6) {
+                toast("Enter email and password (6 characters minimum)")
             } else {
                 auth.createUserWithEmailAndPassword(e, p)
-                    .addOnCompleteListener { task ->
-                        if (task.isSuccessful) {
-                            toast("Account created")
-                            showHome()
-                        } else {
-                            toast(task.exception?.message ?: "Register failed")
-                        }
+                    .addOnSuccessListener {
+                        saveUserProfile()
+                    }
+                    .addOnFailureListener {
+                        toast(it.message ?: "Register failed")
                     }
             }
         }
     }
 
-    private fun showHome() {
+    private fun saveUserProfile() {
+        val user = auth.currentUser ?: return
+        val userId = user.uid
+        val ftcId = "FTC" + userId.take(8).uppercase()
+
+        val userRef = db.collection("users").document(userId)
+
+        userRef.get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    showHome(ftcId)
+                } else {
+                    val profile = hashMapOf<String, Any>(
+                        "email" to (user.email ?: ""),
+                        "ftcId" to ftcId,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+
+                    userRef.set(profile)
+                        .addOnSuccessListener {
+                            showHome(ftcId)
+                        }
+                        .addOnFailureListener {
+                            toast("Profile save failed: ${it.message}")
+                        }
+                }
+            }
+            .addOnFailureListener {
+                toast("Firestore error: ${it.message}")
+            }
+    }
+
+    private fun showHome(ftcId: String) {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(25, 40, 25, 20)
@@ -121,17 +155,24 @@ class MainActivity : Activity() {
             setTextColor(blue)
         }
 
+        val idText = TextView(this).apply {
+            text = "Your FTC ID: $ftcId"
+            textSize = 18f
+            setTextColor(white)
+            setPadding(0, 30, 0, 20)
+        }
+
         val subtitle = TextView(this).apply {
             text = "Chats"
             textSize = 22f
             setTextColor(white)
-            setPadding(0, 30, 0, 20)
         }
 
         val info = TextView(this).apply {
             text = "Welcome to FTC Messenger!"
             textSize = 16f
             setTextColor(white)
+            setPadding(0, 20, 0, 20)
         }
 
         val logout = Button(this).apply {
@@ -139,6 +180,7 @@ class MainActivity : Activity() {
         }
 
         root.addView(title)
+        root.addView(idText)
         root.addView(subtitle)
         root.addView(info)
         root.addView(logout)
@@ -155,3 +197,4 @@ class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }
+
