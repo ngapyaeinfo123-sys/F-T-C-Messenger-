@@ -341,12 +341,17 @@ class ChatActivity : Activity() {
                         try {
                             val bytes = Base64.decode(imageData, Base64.DEFAULT)
                             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            if (bitmap != null) row.addView(ImageView(this).apply {
-                                setImageBitmap(bitmap); adjustViewBounds = true
-                                scaleType = ImageView.ScaleType.CENTER_CROP
-                                background = bubble(if (mine) blue else bubbleDark, 16f)
-                            }, LinearLayout.LayoutParams(
-                                (resources.displayMetrics.widthPixels * 0.68).toInt(), -2))
+                            if (bitmap != null) {
+                                val imageView = ImageView(this).apply {
+                                    setImageBitmap(bitmap)
+                                    adjustViewBounds = true
+                                    scaleType = ImageView.ScaleType.CENTER_CROP
+                                    background = bubble(if (mine) blue else bubbleDark, 16f)
+                                    setOnClickListener { showImagePreview(bitmap) }
+                                }
+                                row.addView(imageView, LinearLayout.LayoutParams(
+                                    (resources.displayMetrics.widthPixels * 0.68).toInt(), -2))
+                            }
                         } catch (_: Exception) { }
                     } else {
                         row.addView(TextView(this).apply {
@@ -438,6 +443,25 @@ class ChatActivity : Activity() {
                     }.addOnFailureListener { toast(it.message ?: "Delete failed") }
                 }.addOnFailureListener { toast(it.message ?: "Could not load message") }
             }.show()
+    }
+
+    private fun showImagePreview(bitmap: Bitmap) {
+        try {
+            val dialog = android.app.Dialog(this)
+            val preview = ImageView(this).apply {
+                setImageBitmap(bitmap)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(Color.BLACK)
+                setOnClickListener { dialog.dismiss() }
+                contentDescription = "Tap to close image preview"
+            }
+            dialog.setContentView(preview)
+            dialog.window?.setBackgroundDrawableResource(android.R.color.black)
+            dialog.show()
+            dialog.window?.setLayout(-1, -1)
+        } catch (_: Exception) {
+            toast("Could not open image")
+        }
     }
 
     private fun bubble(color: Int, radius: Float) =
