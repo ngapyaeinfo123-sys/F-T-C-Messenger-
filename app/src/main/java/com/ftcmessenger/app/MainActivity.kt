@@ -865,7 +865,7 @@ class MainActivity : Activity() {
                 setPadding(dp(16), dp(22), dp(14), dp(12))
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(Color.rgb(150, 0, 0, 0), Color.TRANSPARENT)
+                    intArrayOf(Color.argb(150, 0, 0, 0), Color.TRANSPARENT)
                 )
             }
             val avatar = TextView(this).apply {
