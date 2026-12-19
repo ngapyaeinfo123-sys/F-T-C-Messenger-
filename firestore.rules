@@ -43,6 +43,17 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /stories/{storyId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.photoBase64 is string
+        && request.resource.data.photoBase64.size() <= 140000
+        && request.resource.data.expiresAt is timestamp;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /chats/{chatId} {
       allow create: if signedIn()
         && request.resource.data.members is list
