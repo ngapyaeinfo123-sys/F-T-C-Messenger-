@@ -784,7 +784,7 @@ class MainActivity : Activity() {
                             setTextColor(Color.WHITE); gravity = Gravity.CENTER
                             setPadding(dp(14), dp(10), dp(14), dp(10))
                             background = rounded(blue, 22f)
-                            setOnClickListener { openDirectChat(friendUid) }
+                            setOnClickListener { openDirectChat(friendUid, name) }
                         }
                         card.addView(open)
                         list.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
@@ -796,15 +796,15 @@ class MainActivity : Activity() {
         addButton("BACK") { showHome() }
     }
 
-    private fun openDirectChat(friendUid: String) {
+    private fun openDirectChat(friendUid: String, friendName: String) {
         val members = listOf(myUid(), friendUid).sorted()
         val chatId = members.joinToString("_")
         val ref = db.collection("chats").document(chatId)
         ref.get().addOnSuccessListener { doc ->
-            if (doc.exists()) launchChat(chatId, "FTC MESSENGER") else
+            if (doc.exists()) launchChat(chatId, friendName) else
                 ref.set(mapOf("members" to members, "type" to "direct",
                     "createdAt" to FieldValue.serverTimestamp()))
-                    .addOnSuccessListener { launchChat(chatId, "FTC MESSENGER") }
+                    .addOnSuccessListener { launchChat(chatId, friendName) }
                     .addOnFailureListener { toast(it.message ?: "Could not open chat") }
         }.addOnFailureListener { toast(it.message ?: "Could not open chat") }
     }
