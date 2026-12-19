@@ -86,7 +86,7 @@ class ChatActivity : Activity() {
             text = "＋"; textSize = 30f; setTextColor(blue)
             gravity = Gravity.CENTER; setPadding(4, 0, 8, 0)
             setOnClickListener {
-                AlertDialog.Builder(this).setTitle("Attach media")
+                AlertDialog.Builder(this@ChatActivity).setTitle("Attach media")
                     .setItems(arrayOf("Photo", "Video")) { _, which ->
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         if (which == 0) {
