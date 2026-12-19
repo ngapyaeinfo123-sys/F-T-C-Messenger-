@@ -149,7 +149,8 @@ class MainActivity : Activity() {
     private fun toast(message: String) =
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private fun showLogin() {\n        enterScreen("LOGIN", homeRoot = true)
+    private fun showLogin() {
+        enterScreen("LOGIN", homeRoot = true)
         val screen = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(4, 10, 28))
         }
@@ -372,7 +373,8 @@ class MainActivity : Activity() {
     private fun makeFtcId(uid: String) = "FTC" + uid.take(8).uppercase()
     private fun myUid() = auth.currentUser?.uid ?: ""
 
-    private fun showHome() {\n        enterScreen("HOME", homeRoot = true)
+    private fun showHome() {
+        enterScreen("HOME", homeRoot = true)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(18, 18, 18))
@@ -796,28 +798,115 @@ class MainActivity : Activity() {
         parent.addView(row)
     }
 
-    private fun showMenu() {\n        enterScreen("MENU")
-        setupScreen("MENU")
-        addButton("MY PROFILE") { showProfile() }
-        addButton("FIND FRIENDS") { showFindFriends() }
-        addButton("CREATE GROUP CHAT") { showCreateGroup() }
-        addButton("MY GROUP CHATS") { showGroupChats() }
-        addButton("SETTINGS & PRIVACY") { showSettings() }
-        addButton("LOG OUT") { auth.signOut(); showLogin() }
-        addButton("BACK TO CHATS") { showHome() }
+    private fun addMenuSection(title: String) {
+        root.addView(TextView(this).apply {
+            text = title.uppercase()
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.08f
+            setTextColor(Color.rgb(145, 145, 145))
+            setPadding(dp(8), dp(18), dp(8), dp(8))
+        })
     }
 
-    private fun showSettings() {\n        enterScreen("SETTINGS")
-        setupScreen("SETTINGS & PRIVACY")
-        addText("Account")
-        addButton("MY PROFILE") { showProfile() }
-        addText("Privacy and safety")
-        addText("Blocked-user controls are not available yet in this version.")
-        addText("FTC Messenger · Version 1.0")
-        addButton("BACK") { showMenu() }
+    private fun addMenuRow(icon: String, title: String, subtitle: String, action: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = rounded(Color.rgb(27, 27, 27), 16f)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        val iconView = TextView(this).apply {
+            text = icon
+            textSize = 21f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(43, 65, 95), 50f)
+        }
+        row.addView(iconView, LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+            marginEnd = dp(12)
+        })
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(TextView(this).apply {
+            text = title
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            maxLines = 1
+        })
+        labels.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(Color.rgb(165, 165, 165))
+            maxLines = 2
+        })
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply {
+            text = "›"
+            textSize = 28f
+            setTextColor(Color.rgb(145, 145, 145))
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(24), -2))
+        root.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(0, dp(4), 0, dp(4))
+        })
     }
 
-    private fun showProfile() {\n        enterScreen("PROFILE")
+    private fun showMenu() {
+        enterScreen("MENU")
+        setupScreen("Menu")
+        addMenuSection("Your account")
+        addMenuRow("👤", "Profile", "Your photo, name and FTC ID") { showProfile() }
+        addMenuSection("Connect")
+        addMenuRow("🔎", "Find friends", "Search people using their FTC ID") { showFindFriends() }
+        addMenuRow("👥", "Friend requests", "View and respond to requests") { showRequests() }
+        addMenuRow("💬", "Group chats", "Open your group conversations") { showGroupChats() }
+        addMenuRow("＋", "Create group", "Start a group conversation") { showCreateGroup() }
+        addMenuSection("Preferences")
+        addMenuRow("⚙", "Settings & privacy", "Account and app information") { showSettings() }
+        addMenuRow("↪", "Log out", "Sign out of this account") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Log out?")
+                .setMessage("Are you sure you want to log out of FTC Messenger?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Log out") { _, _ ->
+                    auth.signOut()
+                    screenHistory.clear()
+                    showLogin()
+                }.show()
+        }
+    }
+
+    private fun showSettings() {
+        enterScreen("SETTINGS")
+        setupScreen("Settings & privacy")
+        addMenuSection("Account")
+        addMenuRow("👤", "Profile", "Edit your name, photo and bio") { showProfile() }
+        addMenuSection("Privacy and safety")
+        val privacyInfo = TextView(this).apply {
+            text = "Blocked-user controls are not available yet in this version."
+            textSize = 14f
+            setTextColor(Color.rgb(190, 190, 190))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = rounded(Color.rgb(27, 27, 27), 16f)
+        }
+        root.addView(privacyInfo, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(0, dp(4), 0, dp(4))
+        })
+        addMenuSection("About")
+        root.addView(TextView(this).apply {
+            text = "FTC Messenger  ·  Version 1.0"
+            textSize = 14f
+            setTextColor(Color.rgb(170, 170, 170))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        })
+    }
+
+    private fun showProfile() {
+        enterScreen("PROFILE")
         setupScreen("MY PROFILE")
         val photo = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(180), dp(180)).apply {
@@ -1078,7 +1167,8 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
-    private fun showFindFriends() {\n        enterScreen("FIND_FRIENDS")
+    private fun showFindFriends() {
+        enterScreen("FIND_FRIENDS")
         setupScreen("FIND FRIENDS")
         val input = addInput("Enter FTC ID")
         addButton("SEARCH") {
@@ -1146,7 +1236,8 @@ class MainActivity : Activity() {
             }.addOnFailureListener { toast(it.message ?: "Could not check friendship") }
     }
 
-    private fun showRequests() {\n        enterScreen("REQUESTS")
+    private fun showRequests() {
+        enterScreen("REQUESTS")
         setupScreen("FRIEND REQUESTS")
         addText("People who want to connect with you")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1228,7 +1319,8 @@ class MainActivity : Activity() {
             .addOnFailureListener { toast(it.message ?: "Could not accept request") }
     }
 
-    private fun showFriends() {\n        enterScreen("FRIENDS")
+    private fun showFriends() {
+        enterScreen("FRIENDS")
         setupScreen("MY FRIENDS")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(list) }
@@ -1316,7 +1408,8 @@ class MainActivity : Activity() {
         }.addOnFailureListener { toast(it.message ?: "Could not open chat") }
     }
 
-    private fun showCreateGroup() {\n        enterScreen("CREATE_GROUP")
+    private fun showCreateGroup() {
+        enterScreen("CREATE_GROUP")
         setupScreen("CREATE GROUP")
         val groupName = addInput("Group name")
         groupName.filters = arrayOf(android.text.InputFilter.LengthFilter(40))
@@ -1428,7 +1521,8 @@ class MainActivity : Activity() {
             .addOnFailureListener { toast(it.message ?: "Group creation failed") }
     }
 
-    private fun showGroupChats() {\n        enterScreen("GROUP_CHATS")
+    private fun showGroupChats() {
+        enterScreen("GROUP_CHATS")
         setupScreen("MY GROUP CHATS")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
