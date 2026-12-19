@@ -309,7 +309,7 @@ class MainActivity : Activity() {
     private fun showHome() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(Color.rgb(18, 18, 18))
         }
 
         val header = LinearLayout(this).apply {
@@ -317,23 +317,39 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(10))
         }
-        header.addView(TextView(this).apply {
-            text = "FTC MESSENGER"
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heading.addView(TextView(this).apply {
+            text = "Chats"
             textSize = 30f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
+        })
+        heading.addView(TextView(this).apply {
+            text = "FTC MESSENGER"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.16f
+            setTextColor(Color.rgb(105, 170, 255))
+        })
+        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
         val compose = TextView(this).apply {
             text = "✎"
-            textSize = 34f
+            textSize = 25f
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(dp(12), 0, dp(12), 0)
+            background = rounded(Color.rgb(48, 48, 48), 50f)
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                marginEnd = dp(10)
+            }
             setOnClickListener { showFindFriends() }
         }
         header.addView(compose)
         val myProfile = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             background = rounded(blue, 50f)
             clipToOutline = true
             isClickable = true
@@ -364,13 +380,13 @@ class MainActivity : Activity() {
         root.addView(header)
 
         val search = EditText(this).apply {
-            hint = "⌕  Search"
+            hint = "⌕  Search Messenger"
             textSize = 19f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setSingleLine(true)
             setPadding(dp(18), dp(8), dp(18), dp(8))
-            background = rounded(Color.rgb(48, 48, 48), 32f)
+            background = rounded(Color.rgb(42, 42, 42), 28f)
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(56)).apply {
             setMargins(dp(18), dp(8), dp(18), dp(14))
@@ -386,7 +402,7 @@ class MainActivity : Activity() {
 
         content.addView(TextView(this).apply {
             text = "Stories"
-            textSize = 21f
+            textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(dp(18), dp(8), dp(8), dp(8))
@@ -532,8 +548,8 @@ class MainActivity : Activity() {
             }
 
         content.addView(TextView(this).apply {
-            text = "Chats"
-            textSize = 22f
+            text = "Messages"
+            textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(dp(18), dp(12), dp(8), dp(8))
@@ -624,14 +640,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(4, 8, 4, 12)
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(Color.rgb(18, 18, 18))
         }
         fun navItem(label: String, action: () -> Unit) {
             nav.addView(TextView(this).apply {
                 text = label
-                textSize = 15f
+                textSize = 14f
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(Color.rgb(190, 190, 190))
                 setPadding(4, 10, 4, 10)
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -649,7 +665,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(10), dp(16), dp(10))
-            minimumHeight = dp(88)
+            minimumHeight = dp(82)
             isClickable = true
             isFocusable = true
             contentDescription = "Open chat with $name. $preview"
@@ -657,7 +673,7 @@ class MainActivity : Activity() {
             setOnClickListener { action() }
         }
         val avatarWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(68), dp(68))
+            layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
             background = rounded(Color.rgb(35, 75, 135), 100f)
             clipToOutline = true
         }
@@ -686,7 +702,7 @@ class MainActivity : Activity() {
         }
         labels.addView(TextView(this).apply {
             text = name
-            textSize = 18f
+            textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             maxLines = 1
@@ -694,8 +710,8 @@ class MainActivity : Activity() {
         })
         labels.addView(TextView(this).apply {
             text = preview
-            textSize = 16f
-            setTextColor(Color.LTGRAY)
+            textSize = 14f
+            setTextColor(Color.rgb(175, 175, 175))
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
