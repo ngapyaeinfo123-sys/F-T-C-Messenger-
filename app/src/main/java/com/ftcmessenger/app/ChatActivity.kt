@@ -261,6 +261,9 @@ class ChatActivity : Activity() {
             .addSnapshotListener { snapshot, error ->
                 if (error != null) { toast(error.message ?: "Message load failed"); return@addSnapshotListener }
                 val uid = FirebaseManager.currentUid() ?: return@addSnapshotListener
+                // Keep the latest messages in view, but do not pull the user down
+                // when they are reading older messages.
+                val shouldStickToBottom = !scroll.canScrollVertically(1)
                 messageList.removeAllViews()
                 if (snapshot == null || snapshot.isEmpty) {
                     messageList.addView(TextView(this).apply {
@@ -355,7 +358,9 @@ class ChatActivity : Activity() {
                     if (meta.text.isNotEmpty()) row.addView(meta)
                     messageList.addView(row)
                 }
-                scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+                if (shouldStickToBottom) {
+                    scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+                }
             }
     }
 
