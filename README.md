@@ -13,10 +13,11 @@ FTC Messenger is an Android messaging app built with Kotlin, Firebase Authentica
 - Reply to messages, reactions, message deletion, and read receipts
 - Send compressed photos in chats
 - Upload and play video messages (up to 30 MB, enforced by Storage Rules)
+- Record, upload, and play voice messages (up to 2 minutes, 10 MB maximum)
 - Stories with photo previews and 24-hour expiry
 - Messenger-inspired dark interface and FTC launcher icon
 
-Some features still need testing on physical Android devices. This project is not yet a full replacement for Facebook Messenger; for example, push notifications, voice messages, and video calls are not included.
+Some features still need testing on physical Android devices. This project is not yet a full replacement for Facebook Messenger; for example, push notifications and video calls are not included. Voice messages are available, but need testing on physical devices.
 
 ## Firebase setup
 
