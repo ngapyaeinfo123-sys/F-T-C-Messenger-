@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             setPadding(18, 8, 18, 8)
             background = rounded(Color.rgb(48, 48, 48), 32f)
         }
-        root.addView(search, LinearLayout.LayoutParams(-1, 60).apply {
+        root.addView(search, LinearLayout.LayoutParams(-1, 72).apply {
             setMargins(18, 8, 18, 14)
         })
 
@@ -203,9 +203,9 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(55, 55, 55), 100f)
         }
-        createStory.addView(ownAvatar, LinearLayout.LayoutParams(82, 82))
+        createStory.addView(ownAvatar, LinearLayout.LayoutParams(104, 104))
         createStory.addView(TextView(this).apply {
-            text = "Your story"; textSize = 14f; setTextColor(Color.LTGRAY)
+            text = "Your story"; textSize = 16f; setTextColor(Color.LTGRAY)
         })
         createStory.setOnClickListener {
             startActivityForResult(
@@ -228,14 +228,14 @@ class MainActivity : Activity() {
                         }
                         val avatar = TextView(this).apply {
                             text = name.take(1).uppercase()
-                            textSize = 26f
+                            textSize = 30f
                             gravity = Gravity.CENTER
                             setTextColor(Color.WHITE)
                             background = rounded(blue, 100f)
                         }
-                        story.addView(avatar, LinearLayout.LayoutParams(72, 72))
+                        story.addView(avatar, LinearLayout.LayoutParams(96, 96))
                         story.addView(TextView(this).apply {
-                            text = name.take(12); textSize = 12f; setTextColor(Color.WHITE)
+                            text = name.take(12); textSize = 14f; setTextColor(Color.WHITE)
                         })
                         story.setOnClickListener {
                             val photo = storyDoc.getString("photoBase64")
@@ -418,7 +418,7 @@ class MainActivity : Activity() {
         if ((requestCode == PICK_IMAGE || requestCode == PICK_STORY) && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try {
-                val encoded = compressPhoto(uri)
+                val encoded = if (requestCode == PICK_STORY) compressPhoto(uri, 480) else compressPhoto(uri)
                 if (encoded == null) { toast("Photo cannot be read"); return }
                 if (requestCode == PICK_STORY) {
                     db.collection("stories").add(mapOf(
@@ -437,7 +437,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun compressPhoto(uri: Uri): String? {
+    private fun compressPhoto(uri: Uri, targetSide: Int = 160): String? {
         // Decode using ImageDecoder on Android 9+ (supports more gallery formats),
         // with BitmapFactory as a fallback for older Android versions.
         val bitmap = try {
@@ -445,8 +445,8 @@ class MainActivity : Activity() {
                 val source = ImageDecoder.createSource(contentResolver, uri)
                 ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                     val maxSide = maxOf(info.size.width, info.size.height)
-                    if (maxSide > 512) {
-                        val ratio = 512f / maxSide
+                    if (maxSide > 1024) {
+                        val ratio = 1024f / maxSide
                         decoder.setTargetSize(
                             (info.size.width * ratio).toInt().coerceAtLeast(1),
                             (info.size.height * ratio).toInt().coerceAtLeast(1)
@@ -461,7 +461,7 @@ class MainActivity : Activity() {
                 } ?: return null
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
                 var sample = 1
-                while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 512) {
+                while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 1024) {
                     sample *= 2
                 }
                 val options = BitmapFactory.Options().apply { inSampleSize = sample }
@@ -474,7 +474,7 @@ class MainActivity : Activity() {
         } ?: return null
 
         try {
-            val scale = minOf(160f / bitmap.width, 160f / bitmap.height, 1f)
+            val scale = minOf(targetSide.toFloat() / bitmap.width, targetSide.toFloat() / bitmap.height, 1f)
             val resized = Bitmap.createScaledBitmap(
                 bitmap,
                 (bitmap.width * scale).toInt().coerceAtLeast(1),
