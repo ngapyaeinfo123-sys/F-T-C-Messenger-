@@ -258,6 +258,10 @@ class ChatActivity : Activity() {
                         orientation = LinearLayout.VERTICAL
                         gravity = if (mine) Gravity.END else Gravity.START
                         setPadding(4, 4, 4, 2)
+                        setOnLongClickListener {
+                            showMessageActions(doc.id, text, mine)
+                            true
+                        }
                     }
                     val reply = doc.getString("replyText")
                     if (!reply.isNullOrBlank()) row.addView(TextView(this).apply {
@@ -266,7 +270,16 @@ class ChatActivity : Activity() {
                     })
                     val imageData = doc.getString("imageBase64")
                     val videoUrl = doc.getString("videoUrl")
-                    if (!videoUrl.isNullOrBlank()) {
+                    val deleted = doc.getBoolean("deleted") == true
+                    if (deleted) {
+                        row.addView(TextView(this).apply {
+                            this.text = "This message was deleted"
+                            textSize = 14f
+                            setTextColor(Color.LTGRAY)
+                            setPadding(14, 10, 14, 10)
+                            background = bubble(bubbleDark, 20f)
+                        }, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72).toInt(), -2))
+                    } else if (!videoUrl.isNullOrBlank()) {
                         val video = VideoView(this).apply {
                             setVideoURI(Uri.parse(videoUrl))
                             val controller = MediaController(this@ChatActivity)
