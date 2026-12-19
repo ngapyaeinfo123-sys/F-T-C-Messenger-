@@ -412,30 +412,34 @@ class MainActivity : Activity() {
     private fun showProfile() {
         setupScreen("MY PROFILE")
         val photo = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(180, 180).apply {
-                gravity = Gravity.CENTER; setMargins(0, 10, 0, 10)
+            layoutParams = LinearLayout.LayoutParams(dp(180), dp(180)).apply {
+                gravity = Gravity.CENTER; setMargins(0, dp(10), 0, dp(10))
             }
             setBackground(rounded(Color.LTGRAY, 90f)); scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
         }
         profilePhotoView = photo
         root.addView(photo)
         val nameInput = addInput("Your name")
         val bioInput = addInput("Your bio")
+        bioInput.filters = arrayOf(android.text.InputFilter.LengthFilter(160))
 
         db.collection("users").document(myUid()).get().addOnSuccessListener { user ->
             nameInput.setText(user.getString("name") ?: "")
             bioInput.setText(user.getString("bio") ?: "")
             user.getString("photoBase64")?.takeIf { it.isNotEmpty() }?.let { showPhoto(photo, it) }
-        }
+        }.addOnFailureListener { toast(it.message ?: "Could not load profile") }
 
         addButton("CHOOSE PHOTO") {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), PICK_IMAGE)
         }
         addButton("SAVE PROFILE") {
-            val data = hashMapOf<String, Any>(
-                "name" to nameInput.text.toString().trim(),
-                "bio" to bioInput.text.toString().trim()
-            )
+            val name = nameInput.text.toString().trim()
+            val bio = bioInput.text.toString().trim()
+            if (name.isEmpty()) { toast("နာမည်ထည့်ပေးပါ"); nameInput.requestFocus(); return@addButton }
+            if (name.length > 40) { toast("နာမည်ကို စာလုံး ၄၀ ထက်မပိုစေရပါ"); return@addButton }
+            if (bio.length > 160) { toast("Bio ကို စာလုံး ၁၆၀ ထက်မပိုစေရပါ"); return@addButton }
+            val data = hashMapOf<String, Any>("name" to name, "bio" to bio)
             selectedPhotoBase64?.let { data["photoBase64"] = it }
             db.collection("users").document(myUid()).set(data, SetOptions.merge())
                 .addOnSuccessListener { selectedPhotoBase64 = null; toast("Profile saved"); showHome() }
