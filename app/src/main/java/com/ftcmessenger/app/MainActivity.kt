@@ -24,7 +24,9 @@ class MainActivity : Activity() {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
     private val blue = Color.rgb(35, 120, 255)
-    private val bg = Color.rgb(245, 247, 250)
+    private val bg = Color.rgb(0, 0, 0)
+    private val panel = Color.rgb(32, 32, 32)
+    private val secondary = Color.rgb(180, 180, 180)
     private lateinit var root: LinearLayout
     private var selectedPhotoBase64: String? = null
     private var profilePhotoView: ImageView? = null
@@ -60,15 +62,15 @@ class MainActivity : Activity() {
 
     private fun addText(text: String) {
         root.addView(TextView(this).apply {
-            this.text = text; textSize = 16f; setTextColor(Color.DKGRAY)
+            this.text = text; textSize = 16f; setTextColor(Color.WHITE)
             setPadding(8, 12, 8, 12)
         })
     }
 
     private fun addInput(hintText: String): EditText {
         val input = EditText(this).apply {
-            hint = hintText; textSize = 16f; setTextColor(Color.BLACK)
-            setPadding(14, 10, 14, 10); background = rounded(Color.WHITE, 16f)
+            hint = hintText; textSize = 16f; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            setPadding(14, 10, 14, 10); background = rounded(panel, 24f)
         }
         root.addView(input, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 6) })
         return input
@@ -115,15 +117,221 @@ class MainActivity : Activity() {
     private fun myUid() = auth.currentUser?.uid ?: ""
 
     private fun showHome() {
-        setupScreen("FTC MESSENGER")
-        addText("My FTC ID: ${makeFtcId(myUid())}")
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(18, 18, 18, 10)
+        }
+        header.addView(TextView(this).apply {
+            text = "FTC MESSENGER"
+            textSize = 27f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val compose = TextView(this).apply {
+            text = "✎"
+            textSize = 30f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(12, 0, 12, 0)
+            setOnClickListener { showFindFriends() }
+        }
+        header.addView(compose)
+        root.addView(header)
+
+        val search = EditText(this).apply {
+            hint = "⌕  Search"
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            singleLine = true
+            setPadding(18, 8, 18, 8)
+            background = rounded(Color.rgb(48, 48, 48), 32f)
+        }
+        root.addView(search, LinearLayout.LayoutParams(-1, 52).apply {
+            setMargins(18, 8, 18, 14)
+        })
+
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, 12)
+        }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        content.addView(TextView(this).apply {
+            text = "Stories"
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setPadding(18, 8, 8, 8)
+        })
+
+        val storyScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val stories = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(12, 4, 12, 12)
+        }
+        storyScroll.addView(stories)
+        content.addView(storyScroll)
+
+        val createStory = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(5, 0, 5, 0)
+        }
+        val ownAvatar = TextView(this).apply {
+            text = "+"
+            textSize = 34f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(55, 55, 55), 100f)
+        }
+        createStory.addView(ownAvatar, LinearLayout.LayoutParams(72, 72))
+        createStory.addView(TextView(this).apply {
+            text = "Your story"; textSize = 12f; setTextColor(Color.LTGRAY)
+        })
+        createStory.setOnClickListener { showProfile() }
+        stories.addView(createStory)
+
+        db.collection("friendships").whereArrayContains("members", myUid()).get()
+            .addOnSuccessListener { result ->
+                result.documents.forEach { doc ->
+                    val members = doc.get("members") as? List<*>
+                    val friendUid = members?.filterIsInstance<String>()?.firstOrNull { it != myUid() } ?: return@forEach
+                    db.collection("users").document(friendUid).get().addOnSuccessListener { user ->
+                        val name = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
+                        val story = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER
+                            setPadding(7, 0, 7, 0)
+                        }
+                        val avatar = TextView(this).apply {
+                            text = name.take(1).uppercase()
+                            textSize = 26f
+                            gravity = Gravity.CENTER
+                            setTextColor(Color.WHITE)
+                            background = rounded(blue, 100f)
+                        }
+                        story.addView(avatar, LinearLayout.LayoutParams(72, 72))
+                        story.addView(TextView(this).apply {
+                            text = name.take(12); textSize = 12f; setTextColor(Color.WHITE)
+                        })
+                        stories.addView(story)
+                    }
+                }
+            }
+
+        content.addView(TextView(this).apply {
+            text = "Chats"
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setPadding(18, 12, 8, 8)
+        })
+
+        val chatList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(chatList)
+        db.collection("chats").whereArrayContains("members", myUid()).get()
+            .addOnSuccessListener { result ->
+                val chats = result.documents.sortedByDescending {
+                    it.getTimestamp("createdAt")?.seconds ?: 0L
+                }
+                if (chats.isEmpty()) {
+                    chatList.addView(TextView(this).apply {
+                        text = "No conversations yet. Find friends to start chatting."
+                        textSize = 15f; setTextColor(Color.LTGRAY); setPadding(20, 18, 20, 18)
+                    })
+                }
+                chats.forEach { chat ->
+                    val members = chat.get("members") as? List<*>
+                    val isGroup = chat.getString("type") == "group"
+                    val otherUid = members?.filterIsInstance<String>()?.firstOrNull { it != myUid() }
+                    val title = if (isGroup) chat.getString("groupName") ?: "Group" else "Loading..."
+                    if (isGroup) {
+                        addChatRow(chatList, title, "Group conversation", null) {
+                            launchChat(chat.id, title)
+                        }
+                    } else if (otherUid != null) {
+                        db.collection("users").document(otherUid).get().addOnSuccessListener { user ->
+                            val name = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
+                            addChatRow(chatList, name, "Tap to open conversation", user.getString("photoBase64")) {
+                                launchChat(chat.id, name)
+                            }
+                        }
+                    }
+                }
+            }.addOnFailureListener { toast(it.message ?: "Could not load chats") }
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(4, 8, 4, 12)
+            setBackgroundColor(Color.BLACK)
+        }
+        fun navItem(label: String, action: () -> Unit) {
+            nav.addView(TextView(this).apply {
+                text = label
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setPadding(4, 10, 4, 10)
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        navItem("Chats") { showHome() }
+        navItem("Friends") { showFriends() }
+        navItem("Requests") { showRequests() }
+        navItem("Menu") { showMenu() }
+        root.addView(nav)
+        setContentView(root)
+    }
+
+    private fun addChatRow(parent: LinearLayout, name: String, preview: String, photo: String?, action: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(16, 10, 16, 10)
+            setOnClickListener { action() }
+        }
+        val avatar = TextView(this).apply {
+            text = name.take(1).uppercase()
+            textSize = 24f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(65, 65, 65), 100f)
+        }
+        row.addView(avatar, LinearLayout.LayoutParams(58, 58))
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 0, 0, 0)
+        }
+        labels.addView(TextView(this).apply {
+            text = name; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+        })
+        labels.addView(TextView(this).apply {
+            text = preview; textSize = 14f; setTextColor(Color.LTGRAY)
+        })
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        parent.addView(row)
+    }
+
+    private fun showMenu() {
+        setupScreen("MENU")
         addButton("MY PROFILE") { showProfile() }
         addButton("FIND FRIENDS") { showFindFriends() }
-        addButton("FRIEND REQUESTS") { showRequests() }
-        addButton("MY FRIENDS") { showFriends() }
         addButton("CREATE GROUP CHAT") { showCreateGroup() }
         addButton("MY GROUP CHATS") { showGroupChats() }
         addButton("LOG OUT") { auth.signOut(); showLogin() }
+        addButton("BACK TO CHATS") { showHome() }
     }
 
     private fun showProfile() {
