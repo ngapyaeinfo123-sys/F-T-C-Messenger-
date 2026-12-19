@@ -372,9 +372,26 @@ class ChatActivity : Activity() {
         AlertDialog.Builder(this).setMessage("Delete this message for everyone?")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
-                FirebaseManager.db.collection("chats").document(chatId).collection("messages")
-                    .document(id).update(mapOf("text" to "This message was deleted", "deleted" to true))
-                    .addOnFailureListener { toast(it.message ?: "Delete failed") }
+                val messageRef = FirebaseManager.db.collection("chats").document(chatId)
+                    .collection("messages").document(id)
+                messageRef.get().addOnSuccessListener { snapshot ->
+                    val videoUrl = snapshot.getString("videoUrl")
+                    messageRef.update(mapOf(
+                        "text" to "This message was deleted",
+                        "deleted" to true,
+                        "imageBase64" to FieldValue.delete(),
+                        "videoUrl" to FieldValue.delete()
+                    )).addOnSuccessListener {
+                        if (!videoUrl.isNullOrBlank()) {
+                            try {
+                                FirebaseStorage.getInstance().getReferenceFromUrl(videoUrl).delete()
+                                    .addOnFailureListener { toast("Message deleted; video cleanup may need retry") }
+                            } catch (_: Exception) {
+                                toast("Message deleted; video cleanup could not start")
+                            }
+                        }
+                    }.addOnFailureListener { toast(it.message ?: "Delete failed") }
+                }.addOnFailureListener { toast(it.message ?: "Could not load message") }
             }.show()
     }
 
