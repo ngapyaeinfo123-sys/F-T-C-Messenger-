@@ -168,20 +168,20 @@ class MainActivity : Activity() {
         }
         card.addView(subtitle)
 
-        fun loginField(hintText: String, isPassword: Boolean = false): EditText {
+        fun loginField(hintText: String, fieldType: Int): EditText {
             val field = EditText(this).apply {
                 hint = hintText
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 setHintTextColor(Color.rgb(165, 180, 210))
                 setSingleLine(true)
+                inputType = fieldType
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 background = GradientDrawable().apply {
                     setColor(Color.rgb(24, 43, 82))
                     cornerRadius = dp(15).toFloat()
                     setStroke(dp(1), Color.rgb(65, 100, 170))
                 }
-                if (isPassword) inputType = 129
             }
             card.addView(field, LinearLayout.LayoutParams(-1, dp(56)).apply {
                 bottomMargin = dp(12)
@@ -189,8 +189,14 @@ class MainActivity : Activity() {
             return field
         }
 
-        val email = loginField("Email")
-        val password = loginField("Password", true)
+        val email = loginField(
+            "Email",
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        )
+        val password = loginField(
+            "Password",
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        )
 
         val forgot = TextView(this).apply {
             text = "Forgot Password?"
