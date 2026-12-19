@@ -331,7 +331,7 @@ class ChatActivity : Activity() {
                     }
                     if (isGroupChat && !mine && sender.isNotBlank()) {
                         val senderLabel = TextView(this).apply {
-                            text = senderNameCache[sender] ?: "Member"
+                            this.text = senderNameCache[sender] ?: "Member"
                             textSize = 12f
                             setTextColor(Color.LTGRAY)
                             setPadding(10, 0, 10, 3)
