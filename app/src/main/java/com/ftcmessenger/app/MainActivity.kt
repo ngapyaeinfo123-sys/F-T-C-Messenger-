@@ -349,7 +349,7 @@ class MainActivity : Activity() {
                     val title = if (isGroup) chat.getString("groupName") ?: "Group" else "Loading..."
                     if (isGroup) {
                         addChatRow(chatList, title, chat.getString("lastMessage") ?: "Group conversation", null) {
-                            launchChat(chat.id, title)
+                            launchChat(chat.id, title, true)
                         }
                         filterChatRows()
                     } else if (otherUid != null) {
@@ -962,7 +962,7 @@ class MainActivity : Activity() {
         val groupRef = db.collection("chats").document()
         val data = mapOf("members" to members, "type" to "group", "groupName" to name,
             "createdBy" to uid, "createdAt" to FieldValue.serverTimestamp())
-        groupRef.set(data).addOnSuccessListener { toast("Group created"); launchChat(groupRef.id, name) }
+        groupRef.set(data).addOnSuccessListener { toast("Group created"); launchChat(groupRef.id, name, true) }
             .addOnFailureListener { toast(it.message ?: "Group creation failed") }
     }
 
@@ -1010,7 +1010,7 @@ class MainActivity : Activity() {
                         background = rounded(panel, 16f)
                         isClickable = true
                         isFocusable = true
-                        setOnClickListener { launchChat(doc.id, name) }
+                        setOnClickListener { launchChat(doc.id, name, true) }
                     }
                     val avatar = TextView(this).apply {
                         text = "👥"
@@ -1054,10 +1054,11 @@ class MainActivity : Activity() {
         addButton("BACK") { showHome() }
     }
 
-    private fun launchChat(chatId: String, title: String) {
+    private fun launchChat(chatId: String, title: String, isGroup: Boolean = false) {
         val intent = Intent(this, ChatActivity::class.java)
         intent.putExtra("chatId", chatId)
         intent.putExtra("chatTitle", title)
+        intent.putExtra("isGroup", isGroup)
         startActivity(intent)
     }
 }
