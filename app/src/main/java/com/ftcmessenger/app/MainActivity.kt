@@ -7,6 +7,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.util.Base64
@@ -175,20 +177,39 @@ class MainActivity : Activity() {
     }
 
     private fun compressPhoto(uri: Uri): String? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
-        } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-        var sample = 1
-        while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 512) {
-            sample *= 2
-        }
-
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val bitmap = contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
+        // Decode using ImageDecoder on Android 9+ (supports more gallery formats),
+        // with BitmapFactory as a fallback for older Android versions.
+        val bitmap = try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                val source = ImageDecoder.createSource(contentResolver, uri)
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val maxSide = maxOf(info.size.width, info.size.height)
+                    if (maxSide > 512) {
+                        val ratio = 512f / maxSide
+                        decoder.setTargetSize(
+                            (info.size.width * ratio).toInt().coerceAtLeast(1),
+                            (info.size.height * ratio).toInt().coerceAtLeast(1)
+                        )
+                    }
+                    decoder.isMutableRequired = true
+                }
+            } else {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                } ?: return null
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+                var sample = 1
+                while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 512) {
+                    sample *= 2
+                }
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)
+                } ?: return null
+            }
+        } catch (_: Exception) {
+            return null
         } ?: return null
 
         try {
@@ -200,7 +221,7 @@ class MainActivity : Activity() {
                 true
             )
             try {
-                for (quality in listOf(35, 25, 15, 10)) {
+                for (quality in listOf(35, 25, 15, 10, 5)) {
                     val output = ByteArrayOutputStream()
                     resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
                     if (output.size() <= 100_000) {
