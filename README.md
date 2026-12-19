@@ -1,36 +1,57 @@
-# WIFI CHAT (Hotspot) Android Project
+# FTC Messenger
 
-This is a starter Android project for text chat between two phones on the same Wi-Fi hotspot.
-It does not need mobile data or internet after both phones are connected to the same hotspot.
+FTC Messenger is an Android messaging app built with Kotlin, Firebase Authentication, Cloud Firestore, and Firebase Storage.
 
-## How to use
-1. Install the APK on both Android phones.
-2. On phone A, turn on Personal Hotspot in Android Settings.
-3. Connect phone B to phone A's hotspot.
-4. Open WIFI CHAT on phone A and tap HOST.
-5. On phone B, enter the hotspot host IP (commonly `192.168.43.1`) and tap CONNECT.
-6. If that IP does not work, check the hotspot gateway IP in phone settings and enter that IP.
-7. Once connected, type a message and press Send.
+## Current features
 
-## Build on a phone
-Open this folder in AndroidIDE (or another Android Gradle IDE), install the required JDK/Android SDK, sync Gradle, then build the debug APK.
-Expected output: `app/build/outputs/apk/debug/app-debug.apk`
+- Email and password registration and sign-in
+- User profile and automatically generated FTC ID
+- Search users by FTC ID
+- Send, accept, and reject friend requests
+- Direct chats and group chats
+- Real-time text messaging
+- Reply to messages, reactions, message deletion, and read receipts
+- Send compressed photos in chats
+- Upload and play video messages (up to 30 MB, enforced by Storage Rules)
+- Stories with photo previews and 24-hour expiry
+- Messenger-inspired dark interface and FTC launcher icon
 
-## Important
-- This starter version supports text messages only.
-- It does not automatically discover the host IP; enter it manually.
-- Some Android phones use a different hotspot gateway IP. `192.168.43.1` is only a common default.
-- The project source has not been compiled or tested on physical devices. AndroidIDE compatibility with this Gradle/Kotlin version may vary.
-- Keep the app open on both phones while chatting.
+Some features still need testing on physical Android devices. This project is not yet a full replacement for Facebook Messenger; for example, push notifications, voice messages, and video calls are not included.
 
-## Build APK using GitHub Actions (phone-only cloud build)
+## Firebase setup
 
-1. Create a GitHub account and a new repository.
-2. Extract this ZIP on your phone.
-3. Upload the contents of this project folder to the repository root (including the hidden `.github` folder and its `workflows/android.yml` file).
-4. Open the repository's **Actions** tab. If asked, enable GitHub Actions.
-5. Open the workflow named **Build WIFI CHAT APK** and tap **Run workflow** (or push/upload files to `main` to trigger it).
-6. When the run completes successfully, open the run, scroll to **Artifacts**, and download `WIFI-CHAT-debug-apk`.
-7. Extract the downloaded artifact ZIP; it contains `app-debug.apk`.
+The app uses the Firebase project configured in `app/google-services.json`.
 
-This is an unsigned debug APK intended for testing. The source project has not been compiled or device-tested here. If the workflow fails, share the build log so the errors can be fixed.
+Before testing with your own Firebase project:
+
+1. Create an Android app in Firebase with package name `com.ftcmessenger.app`.
+2. Enable **Email/Password** under Authentication > Sign-in method.
+3. Create a Cloud Firestore database.
+4. Enable Firebase Storage.
+5. Publish the repository's `firestore.rules` in Firebase Console > Firestore Database > Rules.
+6. Publish the repository's `storage.rules` in Firebase Console > Storage > Rules.
+7. Make sure the Firebase Android configuration file is located at `app/google-services.json`.
+
+**Important:** Committing rules to GitHub does not publish them to Firebase. They must be copied/published in the Firebase Console (or deployed with the Firebase CLI).
+
+## Build an APK with GitHub Actions
+
+1. Open the repository's **Actions** tab.
+2. Select **Build FTC Messenger APK**.
+3. Open the latest successful workflow run.
+4. Scroll to **Artifacts** and download `FTC-Messenger-APK`.
+5. Extract the downloaded ZIP and install the APK on an Android device.
+
+The workflow produces a debug APK for testing. A debug APK is not a Play Store release build.
+
+## Testing checklist
+
+- Register a test account and sign in.
+- Search for another test account using its FTC ID and send a friend request.
+- Accept the request from the other account.
+- Send text and photo messages in a direct chat.
+- Test video upload and playback with a small video first.
+- Create a group chat and test messaging.
+- Upload a story and confirm it expires after 24 hours.
+
+Test with accounts and media that you are allowed to use. Do not publish private credentials or Firebase service-account keys in this repository.
