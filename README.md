@@ -12,8 +12,8 @@ FTC Messenger is an Android messaging app built with Kotlin, Firebase Authentica
 - Real-time text messaging
 - Reply to messages, reactions, message deletion, and read receipts
 - Send compressed photos in chats
-- Upload and play video messages (up to 30 MB, enforced by Storage Rules)
-- Record, upload, and play voice messages (up to 2 minutes, 10 MB maximum)
+- Send and play short voice messages stored as Base64 in Firestore (up to 50 seconds / 450 KB)
+- Video upload requires Firebase Storage; when Storage is unavailable, the app explains that video sending is unavailable
 - Stories with photo previews and 24-hour expiry
 - Messenger-inspired dark interface and FTC launcher icon
 
@@ -28,10 +28,9 @@ Before testing with your own Firebase project:
 1. Create an Android app in Firebase with package name `com.ftcmessenger.app`.
 2. Enable **Email/Password** under Authentication > Sign-in method.
 3. Create a Cloud Firestore database.
-4. Enable Firebase Storage.
-5. Publish the repository's `firestore.rules` in Firebase Console > Firestore Database > Rules.
-6. Publish the repository's `storage.rules` in Firebase Console > Storage > Rules.
-7. Make sure the Firebase Android configuration file is located at `app/google-services.json`.
+4. Publish the repository's `firestore.rules` in Firebase Console > Firestore Database > Rules. This includes the bounded Base64 voice-message field.
+5. Firebase Storage is optional for text, photos, stories, and the new short voice-message path. Enable and publish `storage.rules` only if you want video uploads or legacy Storage media.
+6. Make sure the Firebase Android configuration file is located at `app/google-services.json`.
 
 **Important:** Committing rules to GitHub does not publish them to Firebase. They must be copied/published in the Firebase Console (or deployed with the Firebase CLI).
 
@@ -63,7 +62,7 @@ The workflow produces a debug APK for testing. A debug APK is not a Play Store r
 - Search for another test account using its FTC ID and send a friend request.
 - Accept the request from the other account.
 - Send text and photo messages in a direct chat.
-- Test video upload and playback with a small video first.
+- Confirm video sending shows the Storage-required notice when Storage is not enabled.
 - Create a group chat and test messaging.
 - Upload a story and confirm it expires after 24 hours.
 
