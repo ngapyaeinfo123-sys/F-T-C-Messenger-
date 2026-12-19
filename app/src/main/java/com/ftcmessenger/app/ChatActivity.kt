@@ -298,10 +298,26 @@ class ChatActivity : Activity() {
                         setPadding(20, 24, 20, 24)
                     }, LinearLayout.LayoutParams(-1, -2))
                 }
+                var lastDayKey: String? = null
                 snapshot?.documents?.forEach { doc ->
                     val sender = doc.getString("senderId") ?: ""
                     val text = doc.getString("text") ?: ""
                     val mine = sender == uid
+                    val createdAt = doc.getTimestamp("createdAt")?.toDate()
+                    if (createdAt != null) {
+                        val dayKey = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(createdAt)
+                        if (dayKey != lastDayKey) {
+                            val dayLabel = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(createdAt)
+                            messageList.addView(TextView(this).apply {
+                                text = dayLabel
+                                textSize = 12f
+                                setTextColor(Color.LTGRAY)
+                                gravity = Gravity.CENTER
+                                setPadding(8, dp(12), 8, dp(8))
+                            }, LinearLayout.LayoutParams(-1, -2))
+                            lastDayKey = dayKey
+                        }
+                    }
                     val seenBy = doc.get("seenBy") as? List<*> ?: emptyList<Any>()
                     if (!mine && !seenBy.contains(uid)) doc.reference.update("seenBy", FieldValue.arrayUnion(uid))
                     val row = LinearLayout(this).apply {
@@ -391,7 +407,6 @@ class ChatActivity : Activity() {
                     }
                     val reaction = doc.getString("reaction")
                     val status = if (mine && seenBy.size > 1) "Seen" else if (mine) "Sent" else ""
-                    val createdAt = doc.getTimestamp("createdAt")?.toDate()
                     val timeLabel = createdAt?.let {
                         SimpleDateFormat("h:mm a", Locale.getDefault()).format(it)
                     } ?: ""
