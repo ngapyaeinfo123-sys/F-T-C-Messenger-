@@ -440,7 +440,16 @@ class ChatActivity : Activity() {
     }
 
     private fun showMessageActions(id: String, text: String, mine: Boolean) {
-        val actions = mutableListOf("Reply", "React 👍", "React ❤️")
+        val actions = mutableListOf(
+            "Reply",
+            "React 👍",
+            "React ❤️",
+            "React 😂",
+            "React 😮",
+            "React 😢",
+            "React 🔥",
+            "React 👏"
+        )
         if (text.isNotBlank() && text != "Photo" && text != "Video" &&
             text != "This message was deleted") actions.add("Copy text")
         if (mine) actions.add("Delete for everyone")
@@ -454,6 +463,11 @@ class ChatActivity : Activity() {
                 }
                 "React 👍" -> setReaction(id, "👍")
                 "React ❤️" -> setReaction(id, "❤️")
+                "React 😂" -> setReaction(id, "😂")
+                "React 😮" -> setReaction(id, "😮")
+                "React 😢" -> setReaction(id, "😢")
+                "React 🔥" -> setReaction(id, "🔥")
+                "React 👏" -> setReaction(id, "👏")
                 "Copy text" -> {
                     val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                     clipboard.setPrimaryClip(ClipData.newPlainText("FTC Messenger message", text))
