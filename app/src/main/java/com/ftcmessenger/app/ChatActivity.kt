@@ -2,14 +2,20 @@ package com.ftcmessenger.app
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.os.Bundle
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.util.Base64
 import android.view.Gravity
 import android.widget.*
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
+import java.io.ByteArrayOutputStream
 
 class ChatActivity : Activity() {
     private lateinit var chatId: String
@@ -17,13 +23,13 @@ class ChatActivity : Activity() {
     private lateinit var messageList: LinearLayout
     private lateinit var messageInput: EditText
     private lateinit var scroll: ScrollView
-    private lateinit var sendButton: Button
+    private lateinit var sendButton: TextView
     private lateinit var replyPreview: TextView
     private var replyId: String? = null
     private var replyBody: String? = null
     private val blue = Color.rgb(35, 120, 255)
-    private val dark = Color.BLACK
-    private val bubbleDark = Color.rgb(42, 42, 42)
+    private val bubbleDark = Color.rgb(38, 38, 42)
+    private val pickPhoto = 2011
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,7 +39,7 @@ class ChatActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(dark)
+            setBackgroundColor(Color.BLACK)
             setPadding(10, 8, 10, 8)
         }
         val header = LinearLayout(this).apply {
@@ -74,24 +80,76 @@ class ChatActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 8, 0, 4)
         }
+        val attach = TextView(this).apply {
+            text = "＋"; textSize = 30f; setTextColor(blue)
+            gravity = Gravity.CENTER; setPadding(4, 0, 8, 0)
+            setOnClickListener {
+                startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), pickPhoto)
+            }
+        }
         messageInput = EditText(this).apply {
             hint = "Message..."; textSize = 16f
             setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
             setSingleLine(true); setPadding(16, 10, 16, 10)
             background = bubble(bubbleDark, 26f)
         }
-        sendButton = Button(this).apply {
-            text = "➤"; textSize = 20f; setTextColor(Color.WHITE)
-            background = bubble(blue, 28f)
+        sendButton = TextView(this).apply {
+            text = "➤"; textSize = 22f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); background = bubble(blue, 28f)
         }
+        bottom.addView(attach, LinearLayout.LayoutParams(42, 50))
         bottom.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
-        bottom.addView(sendButton, LinearLayout.LayoutParams(54, 50).apply {
-            setMargins(8, 0, 0, 0)
-        })
+        bottom.addView(sendButton, LinearLayout.LayoutParams(54, 50).apply { setMargins(8, 0, 0, 0) })
         root.addView(bottom)
         setContentView(root)
         sendButton.setOnClickListener { sendMessage() }
         loadMessages()
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == pickPhoto && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val encoded = compressPhoto(uri)
+            if (encoded == null) { toast("ဒီပုံကို ပို့လို့မရပါ။ အခြားပုံရွေးပါ။"); return }
+            sendImage(encoded)
+        }
+    }
+
+    private fun compressPhoto(uri: Uri): String? {
+        return try {
+            val source = contentResolver.openInputStream(uri) ?: return null
+            val original = source.use { BitmapFactory.decodeStream(it) } ?: return null
+            val scale = minOf(640f / original.width, 640f / original.height, 1f)
+            val resized = Bitmap.createScaledBitmap(original,
+                (original.width * scale).toInt().coerceAtLeast(1),
+                (original.height * scale).toInt().coerceAtLeast(1), true)
+            val output = ByteArrayOutputStream()
+            var encoded: String? = null
+            for (quality in listOf(75, 60, 45, 30, 20)) {
+                output.reset()
+                resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                if (output.size() <= 560_000) {
+                    encoded = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                    break
+                }
+            }
+            if (resized !== original) resized.recycle()
+            original.recycle()
+            encoded
+        } catch (_: Exception) { null }
+    }
+
+    private fun sendImage(encoded: String) {
+        val uid = FirebaseManager.currentUid() ?: return
+        val data = hashMapOf<String, Any>(
+            "senderId" to uid, "text" to "Photo", "messageType" to "image",
+            "imageBase64" to encoded, "createdAt" to FieldValue.serverTimestamp(),
+            "seenBy" to listOf(uid)
+        )
+        FirebaseManager.db.collection("chats").document(chatId).collection("messages")
+            .add(data).addOnFailureListener { toast(it.message ?: "Photo send failed") }
     }
 
     private fun clearReply() {
@@ -104,13 +162,8 @@ class ChatActivity : Activity() {
         if (message.isEmpty()) return
         sendButton.isEnabled = false
         FirebaseManager.sendMessage(chatId, message, replyId, replyBody,
-            onSuccess = {
-                messageInput.text.clear(); clearReply(); sendButton.isEnabled = true
-            },
-            onError = {
-                Toast.makeText(this, it, Toast.LENGTH_LONG).show()
-                sendButton.isEnabled = true
-            }
+            onSuccess = { messageInput.text.clear(); clearReply(); sendButton.isEnabled = true },
+            onError = { toast(it); sendButton.isEnabled = true }
         )
     }
 
@@ -118,10 +171,7 @@ class ChatActivity : Activity() {
         FirebaseManager.db.collection("chats").document(chatId)
             .collection("messages").orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Toast.makeText(this, error.message, Toast.LENGTH_LONG).show()
-                    return@addSnapshotListener
-                }
+                if (error != null) { toast(error.message ?: "Message load failed"); return@addSnapshotListener }
                 val uid = FirebaseManager.currentUid() ?: return@addSnapshotListener
                 messageList.removeAllViews()
                 snapshot?.documents?.forEach { doc ->
@@ -129,33 +179,37 @@ class ChatActivity : Activity() {
                     val text = doc.getString("text") ?: ""
                     val mine = sender == uid
                     val seenBy = doc.get("seenBy") as? List<*> ?: emptyList<Any>()
-                    if (!mine && !seenBy.contains(uid)) {
-                        doc.reference.update("seenBy", FieldValue.arrayUnion(uid))
-                    }
+                    if (!mine && !seenBy.contains(uid)) doc.reference.update("seenBy", FieldValue.arrayUnion(uid))
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = if (mine) Gravity.END else Gravity.START
                         setPadding(4, 4, 4, 2)
                     }
                     val reply = doc.getString("replyText")
-                    if (!reply.isNullOrBlank()) {
+                    if (!reply.isNullOrBlank()) row.addView(TextView(this).apply {
+                        this.text = "↪ $reply"; textSize = 12f; setTextColor(Color.LTGRAY)
+                        setPadding(10, 2, 10, 2)
+                    })
+                    val imageData = doc.getString("imageBase64")
+                    if (!imageData.isNullOrBlank()) {
+                        try {
+                            val bytes = Base64.decode(imageData, Base64.DEFAULT)
+                            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bitmap != null) row.addView(ImageView(this).apply {
+                                setImageBitmap(bitmap); adjustViewBounds = true
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                background = bubble(if (mine) blue else bubbleDark, 16f)
+                            }, LinearLayout.LayoutParams(
+                                (resources.displayMetrics.widthPixels * 0.68).toInt(), -2))
+                        } catch (_: Exception) { }
+                    } else {
                         row.addView(TextView(this).apply {
-                            this.text = "↪ $reply"; textSize = 12f; setTextColor(Color.LTGRAY)
-                            setPadding(10, 2, 10, 2)
-                        })
+                            this.text = text; textSize = 16f; setTextColor(Color.WHITE)
+                            setPadding(14, 10, 14, 10)
+                            background = bubble(if (mine) blue else bubbleDark, 20f)
+                            setOnLongClickListener { showMessageActions(doc.id, text, mine); true }
+                        }, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72).toInt(), -2))
                     }
-                    val body = TextView(this).apply {
-                        this.text = text
-                        textSize = 16f; setTextColor(Color.WHITE)
-                        setPadding(14, 10, 14, 10)
-                        background = bubble(if (mine) blue else bubbleDark, 20f)
-                        setOnLongClickListener {
-                            showMessageActions(doc.id, text, mine); true
-                        }
-                    }
-                    row.addView(body, LinearLayout.LayoutParams(
-                        (resources.displayMetrics.widthPixels * 0.72).toInt(), -2
-                    ))
                     val reaction = doc.getString("reaction")
                     val status = if (mine && seenBy.size > 1) "Seen" else if (mine) "Sent" else ""
                     val meta = TextView(this).apply {
@@ -189,23 +243,23 @@ class ChatActivity : Activity() {
     }
 
     private fun setReaction(id: String, reaction: String) {
-        FirebaseManager.db.collection("chats").document(chatId)
-            .collection("messages").document(id)
-            .update("reaction", reaction)
-            .addOnFailureListener { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
+        FirebaseManager.db.collection("chats").document(chatId).collection("messages")
+            .document(id).update("reaction", reaction)
+            .addOnFailureListener { toast(it.message ?: "Reaction failed") }
     }
 
     private fun deleteMessage(id: String) {
         AlertDialog.Builder(this).setMessage("Delete this message for everyone?")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
-                FirebaseManager.db.collection("chats").document(chatId)
-                    .collection("messages").document(id)
-                    .update(mapOf("text" to "This message was deleted", "deleted" to true))
-                    .addOnFailureListener { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
+                FirebaseManager.db.collection("chats").document(chatId).collection("messages")
+                    .document(id).update(mapOf("text" to "This message was deleted", "deleted" to true))
+                    .addOnFailureListener { toast(it.message ?: "Delete failed") }
             }.show()
     }
 
     private fun bubble(color: Int, radius: Float) =
         GradientDrawable().apply { setColor(color); cornerRadius = radius }
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }
