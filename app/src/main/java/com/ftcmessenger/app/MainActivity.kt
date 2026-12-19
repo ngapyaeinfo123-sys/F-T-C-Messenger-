@@ -278,6 +278,13 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(12), dp(8), dp(8))
         })
 
+        val chatLoading = TextView(this).apply {
+            text = "Loading chats..."
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        content.addView(chatLoading)
         val chatList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -307,6 +314,7 @@ class MainActivity : Activity() {
         }
         db.collection("chats").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
+                chatLoading.visibility = android.view.View.GONE
                 val chats = result.documents.sortedByDescending {
                     it.getTimestamp("lastMessageAt")?.seconds ?: it.getTimestamp("createdAt")?.seconds ?: 0L
                 }
@@ -336,7 +344,10 @@ class MainActivity : Activity() {
                         }
                     }
                 }
-            }.addOnFailureListener { toast(it.message ?: "Could not load chats") }
+            }.addOnFailureListener {
+                chatLoading.text = "Could not load chats. Check your connection and try again."
+                toast(it.message ?: "Could not load chats")
+            }
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
