@@ -212,7 +212,7 @@ class MainActivity : Activity() {
                 password.transformationMethod = if (passwordVisible) {
                     null
                 } else {
-                    android.text.method.PasswordTransformationMethod.get()
+                    android.text.method.PasswordTransformationMethod.getInstance()
                 }
                 password.setSelection(cursor.coerceAtMost(password.text.length))
                 text = if (passwordVisible) "Hide password" else "Show password"
