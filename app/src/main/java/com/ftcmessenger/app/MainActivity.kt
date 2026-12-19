@@ -690,27 +690,42 @@ class MainActivity : Activity() {
         val data = mapOf("fromUid" to uid, "toUid" to friendUid, "status" to "pending",
             "createdAt" to FieldValue.serverTimestamp())
         val requestRef = db.collection("friendRequests").document(requestId)
-        requestRef.get().addOnSuccessListener { existing ->
-            if (!existing.exists()) {
-                requestRef.set(data)
-                    .addOnSuccessListener { toast("Friend request sent") }
-                    .addOnFailureListener { toast(it.message ?: "Request failed") }
-            } else {
-                when (existing.getString("status")) {
-                    "rejected" -> {
-                        // The original sender may retry after the recipient rejected
-                        // the previous request. Rules allow the sender to delete it.
-                        requestRef.delete().addOnSuccessListener {
-                            requestRef.set(data)
-                                .addOnSuccessListener { toast("Friend request sent again") }
-                                .addOnFailureListener { toast(it.message ?: "Request failed") }
-                        }.addOnFailureListener { toast(it.message ?: "Could not retry request") }
-                    }
-                    "accepted" -> toast("You are already friends")
-                    else -> toast("Friend request already pending")
+        val friendshipId = listOf(uid, friendUid).sorted().joinToString("_")
+        db.collection("friendships").document(friendshipId).get()
+            .addOnSuccessListener { friendship ->
+                if (friendship.exists()) {
+                    toast("You are already friends")
+                    return@addOnSuccessListener
                 }
-            }
-        }.addOnFailureListener { toast(it.message ?: "Request failed") }
+                val incomingRef = db.collection("friendRequests").document("${friendUid}_${uid}")
+                incomingRef.get().addOnSuccessListener { incoming ->
+                    if (incoming.exists() && incoming.getString("status") == "pending") {
+                        toast("This person has already sent you a request. Check Requests.")
+                        return@addOnSuccessListener
+                    }
+                    requestRef.get().addOnSuccessListener { existing ->
+                        if (!existing.exists()) {
+                            requestRef.set(data)
+                                .addOnSuccessListener { toast("Friend request sent") }
+                                .addOnFailureListener { toast(it.message ?: "Request failed") }
+                        } else {
+                            when (existing.getString("status")) {
+                                "rejected" -> {
+                                    // The original sender may retry after the recipient rejected
+                                    // the previous request. Rules allow the sender to delete it.
+                                    requestRef.delete().addOnSuccessListener {
+                                        requestRef.set(data)
+                                            .addOnSuccessListener { toast("Friend request sent again") }
+                                            .addOnFailureListener { toast(it.message ?: "Request failed") }
+                                    }.addOnFailureListener { toast(it.message ?: "Could not retry request") }
+                                }
+                                "accepted" -> toast("You are already friends")
+                                else -> toast("Friend request already pending")
+                            }
+                        }
+                    }.addOnFailureListener { toast(it.message ?: "Request failed") }
+                }.addOnFailureListener { toast(it.message ?: "Could not check incoming request") }
+            }.addOnFailureListener { toast(it.message ?: "Could not check friendship") }
     }
 
     private fun showRequests() {
