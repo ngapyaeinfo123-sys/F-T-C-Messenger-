@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         addButton("LOGIN") {
             val e = email.text.toString().trim()
             val p = password.text.toString()
-            if (e.isEmpty() || p.isEmpty()) { toast("Enter email and password"); return@addButton }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.isEmpty()) { toast("Enter a valid email and password"); return@addButton }
             auth.signInWithEmailAndPassword(e, p)
                 .addOnSuccessListener { saveUserProfile(); showHome() }
                 .addOnFailureListener { toast(it.message ?: "Login failed") }
@@ -99,12 +99,22 @@ class MainActivity : Activity() {
         addButton("CREATE ACCOUNT") {
             val e = email.text.toString().trim()
             val p = password.text.toString()
-            if (e.isEmpty() || p.length < 6) {
-                toast("Enter email and password (at least 6 characters)"); return@addButton
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.length < 6) {
+                toast("Enter a valid email and password (at least 6 characters)"); return@addButton
             }
             auth.createUserWithEmailAndPassword(e, p)
                 .addOnSuccessListener { saveUserProfile(); showHome() }
                 .addOnFailureListener { toast(it.message ?: "Registration failed") }
+        }
+        addButton("FORGOT PASSWORD?") {
+            val e = email.text.toString().trim()
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) {
+                toast("အရင် Email မှန်မှန်ထည့်ပါ")
+                return@addButton
+            }
+            auth.sendPasswordResetEmail(e)
+                .addOnSuccessListener { toast("Password reset link ကို Email ပို့ပြီးပါပြီ") }
+                .addOnFailureListener { toast(it.message ?: "Password reset email မပို့နိုင်ပါ") }
         }
     }
 
