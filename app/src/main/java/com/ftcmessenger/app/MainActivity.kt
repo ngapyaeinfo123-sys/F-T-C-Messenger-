@@ -6,6 +6,11 @@ import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.content.Intent
+import android.net.Uri
+import android.util.Base64
 import android.view.Gravity
 import android.widget.*
 import android.view.View
@@ -13,6 +18,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
+import java.io.ByteArrayOutputStream
 
 class MainActivity : Activity() {
 
@@ -23,6 +29,13 @@ class MainActivity : Activity() {
     private val bg = Color.rgb(245, 247, 250)
 
     private lateinit var root: LinearLayout
+
+    private var selectedPhotoBase64: String? = null
+    private var profilePhotoView: ImageView? = null
+
+    companion object {
+        private const val PICK_IMAGE = 1001
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -162,8 +175,7 @@ class MainActivity : Activity() {
         val ftcId = makeFtcId(user.uid)
 
         val data = hashMapOf<String, Any>(
-            "ftcId" to ftcId,
-            "createdAt" to FieldValue.serverTimestamp()
+            "ftcId" to ftcId
         )
 
         db.collection("users")
@@ -183,6 +195,10 @@ class MainActivity : Activity() {
         setupScreen("FTC MESSENGER")
 
         addText("My FTC ID: ${makeFtcId(myUid())}")
+
+        addButton("MY PROFILE") {
+            showProfile()
+        }
 
         addButton("FIND FRIENDS") {
             showFindFriends()
@@ -208,6 +224,212 @@ class MainActivity : Activity() {
             auth.signOut()
             showLogin()
         }
+    }
+
+    private fun showProfile() {
+        setupScreen("MY PROFILE")
+
+        val photo = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(180, 180).apply {
+                gravity = Gravity.CENTER
+                setMargins(0, 10, 0, 10)
+            }
+            setBackground(rounded(Color.LTGRAY, 90f))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+
+        profilePhotoView = photo
+        root.addView(photo)
+
+        val nameInput = addInput("Your name")
+        val bioInput = addInput("Your bio")
+
+        db.collection("users")
+            .document(myUid())
+            .get()
+            .addOnSuccessListener { user ->
+                nameInput.setText(user.getString("name") ?: "")
+                bioInput.setText(user.getString("bio") ?: "")
+
+                val savedPhoto = user.getString("photoBase64")
+                if (!savedPhoto.isNullOrEmpty()) {
+                    showPhoto(photo, savedPhoto)
+                }
+            }
+
+        addButton("CHOOSE PHOTO") {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+            }
+            startActivityForResult(intent, PICK_IMAGE)
+        }
+
+        addButton("SAVE PROFILE") {
+            val data = hashMapOf<String, Any>(
+                "name" to nameInput.text.toString().trim(),
+                "bio" to bioInput.text.toString().trim()
+            )
+
+            selectedPhotoBase64?.let {
+                data["photoBase64"] = it
+            }
+
+            db.collection("users")
+                .document(myUid())
+                .set(data, SetOptions.merge())
+                .addOnSuccessListener {
+                    selectedPhotoBase64 = null
+                    toast("Profile saved")
+                    showHome()
+                }
+                .addOnFailureListener {
+                    toast(it.message ?: "Save failed")
+                }
+        }
+
+        addButton("BACK") {
+            showHome()
+        }
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == PICK_IMAGE && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+
+            try {
+                val base64 = compressPhoto(uri)
+
+                if (base64 == null) {
+                    toast("Could not process this photo")
+                    return
+                }
+
+                selectedPhotoBase64 = base64
+                profilePhotoView?.let {
+                    showPhoto(it, base64)
+                }
+
+                toast("Photo selected. Press SAVE PROFILE")
+
+            } catch (e: Exception) {
+                toast("Photo error: ${e.message}")
+            }
+        }
+    }
+
+    private fun compressPhoto(uri: Uri): String? {
+        val bounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+
+        contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        } ?: return null
+
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return null
+        }
+
+        var sample = 1
+
+        while (
+            maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 640
+        ) {
+            sample *= 2
+        }
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+        }
+
+        val bitmap = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: return null
+
+        val scale = minOf(
+            256f / bitmap.width,
+            256f / bitmap.height,
+            1f
+        )
+
+        val resized = Bitmap.createScaledBitmap(
+            bitmap,
+            (bitmap.width * scale).toInt().coerceAtLeast(1),
+            (bitmap.height * scale).toInt().coerceAtLeast(1),
+            true
+        )
+
+        val qualities = listOf(60, 50, 40, 30, 20)
+
+        for (quality in qualities) {
+            val output = ByteArrayOutputStream()
+
+            resized.compress(
+                Bitmap.CompressFormat.JPEG,
+                quality,
+                output
+            )
+
+            if (output.size() <= 250_000) {
+                bitmap.recycle()
+                if (resized !== bitmap) resized.recycle()
+
+                return Base64.encodeToString(
+                    output.toByteArray(),
+                    Base64.NO_WRAP
+                )
+            }
+        }
+
+        bitmap.recycle()
+        if (resized !== bitmap) resized.recycle()
+
+        return null
+    }
+
+    private fun showPhoto(
+        imageView: ImageView,
+        base64: String
+    ) {
+        try {
+            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            val bitmap = BitmapFactory.decodeByteArray(
+                bytes,
+                0,
+                bytes.size
+            )
+
+            if (bitmap != null) {
+                imageView.setImageBitmap(bitmap)
+            }
+        } catch (_: Exception) {
+            // Ignore invalid stored photo
+        }
+    }
+
+    private fun addUserPhoto(
+        photoBase64: String?
+    ) {
+        val image = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(64, 64).apply {
+                setMargins(8, 5, 12, 5)
+            }
+            setBackground(rounded(Color.LTGRAY, 32f))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+
+        if (!photoBase64.isNullOrEmpty()) {
+            showPhoto(image, photoBase64)
+        }
+
+        root.addView(image)
     }
 
     private fun showFindFriends() {
@@ -236,10 +458,11 @@ class MainActivity : Activity() {
                     } else {
                         val friendUid = friend.id
                         val friendId = friend.getString("ftcId") ?: id
+                        val friendName = friend.getString("name") ?: friendId
 
                         android.app.AlertDialog.Builder(this)
                             .setTitle("Friend found")
-                            .setMessage(friendId)
+                            .setMessage("$friendName\n$friendId")
                             .setPositiveButton("SEND REQUEST") { _, _ ->
                                 sendFriendRequest(friendUid)
                             }
@@ -405,8 +628,39 @@ class MainActivity : Activity() {
                         .get()
                         .addOnSuccessListener { user ->
                             val ftcId = user.getString("ftcId") ?: "Friend"
+                            val name = user.getString("name") ?: ftcId
+                            val photo = user.getString("photoBase64")
 
-                            addText(ftcId)
+                            val row = LinearLayout(this).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(4, 8, 4, 8)
+                            }
+
+                            val image = ImageView(this).apply {
+                                layoutParams = LinearLayout.LayoutParams(60, 60)
+                                setBackground(rounded(Color.LTGRAY, 30f))
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                            }
+
+                            if (!photo.isNullOrEmpty()) {
+                                showPhoto(image, photo)
+                            }
+
+                            val details = TextView(this).apply {
+                                text = "$name\n$ftcId"
+                                textSize = 15f
+                                setTextColor(Color.DKGRAY)
+                                setPadding(12, 5, 5, 5)
+                            }
+
+                            row.addView(image)
+                            row.addView(
+                                details,
+                                LinearLayout.LayoutParams(0, -2, 1f)
+                            )
+
+                            root.addView(row)
 
                             addButton("OPEN CHAT") {
                                 openDirectChat(friendUid)
@@ -431,196 +685,4 @@ class MainActivity : Activity() {
 
         ref.get()
             .addOnSuccessListener { doc ->
-                if (doc.exists()) {
-                    launchChat(chatId, "FTC MESSENGER")
-                } else {
-                    ref.set(
-                        mapOf(
-                            "members" to members,
-                            "type" to "direct",
-                            "createdAt" to FieldValue.serverTimestamp()
-                        )
-                    ).addOnSuccessListener {
-                        launchChat(chatId, "FTC MESSENGER")
-                    }.addOnFailureListener {
-                        toast(it.message ?: "Could not open chat")
-                    }
-                }
-            }
-            .addOnFailureListener {
-                toast(it.message ?: "Could not open chat")
-            }
-    }
-
-    private fun showCreateGroup() {
-        setupScreen("CREATE GROUP")
-
-        val groupName = addInput("Group name")
-
-        val friendList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        root.addView(friendList)
-
-        val selectedFriends = mutableSetOf<String>()
-
-        db.collection("friendships")
-            .whereArrayContains("members", myUid())
-            .get()
-            .addOnSuccessListener { result ->
-
-                if (result.isEmpty) {
-                    friendList.addView(TextView(this).apply {
-                        text = "Add friends before creating a group"
-                        setTextColor(Color.DKGRAY)
-                        textSize = 15f
-                    })
-                }
-
-                result.documents.forEach { doc ->
-                    val members = doc.get("members") as? List<*>
-                    val friendUid = members
-                        ?.filterIsInstance<String>()
-                        ?.firstOrNull { it != myUid() }
-                        ?: return@forEach
-
-                    db.collection("users")
-                        .document(friendUid)
-                        .get()
-                        .addOnSuccessListener { user ->
-                            val ftcId = user.getString("ftcId") ?: "Friend"
-
-                            val check = CheckBox(this).apply {
-                                text = ftcId
-                                textSize = 16f
-                                setTextColor(Color.BLACK)
-
-                                setOnCheckedChangeListener { _, checked ->
-                                    if (checked) {
-                                        selectedFriends.add(friendUid)
-                                    } else {
-                                        selectedFriends.remove(friendUid)
-                                    }
-                                }
-                            }
-
-                            friendList.addView(check)
-                        }
-                }
-            }
-            .addOnFailureListener {
-                toast(it.message ?: "Could not load friends")
-            }
-
-        addButton("CREATE GROUP") {
-            val name = groupName.text.toString().trim()
-
-            if (name.isEmpty()) {
-                toast("Enter group name")
-                return@addButton
-            }
-
-            if (name.length > 40) {
-                toast("Group name must be 40 characters or less")
-                return@addButton
-            }
-
-            if (selectedFriends.isEmpty()) {
-                toast("Select at least one friend")
-                return@addButton
-            }
-
-            createGroup(name, selectedFriends.toList())
-        }
-
-        addButton("BACK") {
-            showHome()
-        }
-    }
-
-    private fun createGroup(
-        name: String,
-        friendUids: List<String>
-    ) {
-        val uid = myUid()
-        val members = (friendUids + uid).distinct()
-
-        if (members.size > 50) {
-            toast("A group can have up to 50 members")
-            return
-        }
-
-        val groupRef = db.collection("chats").document()
-
-        val data = hashMapOf<String, Any>(
-            "members" to members,
-            "type" to "group",
-            "groupName" to name,
-            "createdBy" to uid,
-            "createdAt" to FieldValue.serverTimestamp()
-        )
-
-        groupRef.set(data)
-            .addOnSuccessListener {
-                toast("Group created")
-                launchChat(groupRef.id, name)
-            }
-            .addOnFailureListener {
-                toast(it.message ?: "Group creation failed")
-            }
-    }
-
-    private fun showGroupChats() {
-        setupScreen("MY GROUP CHATS")
-
-        db.collection("chats")
-            .whereArrayContains("members", myUid())
-            .get()
-            .addOnSuccessListener { result ->
-
-                val groups = result.documents.filter {
-                    it.getString("type") == "group"
-                }
-
-                if (groups.isEmpty()) {
-                    addText("No group chats yet")
-                }
-
-                groups.forEach { doc ->
-                    val name = doc.getString("groupName") ?: "Group"
-
-                    addButton(name) {
-                        launchChat(doc.id, name)
-                    }
-                }
-            }
-            .addOnFailureListener {
-                toast(it.message ?: "Could not load groups")
-            }
-
-        addButton("BACK") {
-            showHome()
-        }
-    }
-
-    private fun launchChat(chatId: String, title: String) {
-        val intent = android.content.Intent(
-            this,
-            ChatActivity::class.java
-        )
-
-        intent.putExtra("chatId", chatId)
-        intent.putExtra("chatTitle", title)
-
-        startActivity(intent)
-    }
-
-    private fun toast(message: String) {
-        Toast.makeText(
-            this,
-            message,
-            Toast.LENGTH_LONG
-        ).show()
-    }
-}
+                
