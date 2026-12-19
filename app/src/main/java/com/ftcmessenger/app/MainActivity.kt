@@ -203,13 +203,13 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(55, 55, 55), 100f)
         }
-        createStory.addView(ownAvatar, LinearLayout.LayoutParams(104, 104))
+        createStory.addView(ownAvatar, LinearLayout.LayoutParams(116, 116))
         createStory.addView(TextView(this).apply {
             text = "Your story"; textSize = 16f; setTextColor(Color.LTGRAY)
         })
         createStory.setOnClickListener {
             startActivityForResult(
-                Intent(Intent.ACTION_GET_CONTENT).setType("image/*"),
+                Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),
                 PICK_STORY
             )
         }
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
                             setTextColor(Color.WHITE)
                             background = rounded(blue, 100f)
                         }
-                        story.addView(avatar, LinearLayout.LayoutParams(96, 96))
+                        story.addView(avatar, LinearLayout.LayoutParams(108, 108))
                         story.addView(TextView(this).apply {
                             text = name.take(12); textSize = 14f; setTextColor(Color.WHITE)
                         })
@@ -331,7 +331,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(16, 10, 16, 10)
-            tag = name
+            tag = "$name $preview"
             setOnClickListener { action() }
         }
         val avatar = ImageView(this).apply {
@@ -397,7 +397,7 @@ class MainActivity : Activity() {
         }
 
         addButton("CHOOSE PHOTO") {
-            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICK_IMAGE)
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), PICK_IMAGE)
         }
         addButton("SAVE PROFILE") {
             val data = hashMapOf<String, Any>(
@@ -421,13 +421,28 @@ class MainActivity : Activity() {
                 val encoded = if (requestCode == PICK_STORY) compressPhoto(uri, 480) else compressPhoto(uri)
                 if (encoded == null) { toast("Photo cannot be read"); return }
                 if (requestCode == PICK_STORY) {
+                    if (encoded.length > 140000) {
+                        toast("ပုံအရွယ်အစားကြီးနေပါတယ်။ အခြားပုံတစ်ပုံရွေးပါ။")
+                        return
+                    }
+                    toast("Story တင်နေပါတယ်...")
                     db.collection("stories").add(mapOf(
                         "ownerUid" to myUid(),
                         "photoBase64" to encoded,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "expiresAt" to java.util.Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L)
-                    )).addOnSuccessListener { toast("Story added for 24 hours"); showHome() }
-                        .addOnFailureListener { toast(it.message ?: "Story upload failed") }
+                    )).addOnSuccessListener {
+                        toast("Story ကို ၂၄ နာရီအတွက် တင်ပြီးပါပြီ")
+                        showHome()
+                    }.addOnFailureListener { error ->
+                        val message = error.message ?: "Story upload failed"
+                        if (message.contains("PERMISSION_DENIED", ignoreCase = true) ||
+                            message.contains("permission", ignoreCase = true)) {
+                            toast("Firebase Console ထဲက Firestore Rules ကို Publish လုပ်ဖို့လိုပါတယ်")
+                        } else {
+                            toast("Story မတင်နိုင်ပါ: $message")
+                        }
+                    }
                 } else {
                     selectedPhotoBase64 = encoded
                     profilePhotoView?.let { showPhoto(it, encoded) }
