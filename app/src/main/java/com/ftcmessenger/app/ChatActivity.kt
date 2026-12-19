@@ -192,6 +192,11 @@ class ChatActivity : Activity() {
             recorder.setAudioEncodingBitRate(64000)
             recorder.setAudioSamplingRate(44100)
             recorder.setMaxDuration(120000)
+            recorder.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED && isRecordingVoice) {
+                    stopVoiceRecordingAndSend()
+                }
+            }
             recorder.setOutputFile(file.absolutePath)
             recorder.prepare()
             recorder.start()
@@ -509,7 +514,13 @@ class ChatActivity : Activity() {
                             text = "▶ Play voice"; textSize = 15f; setTextColor(Color.WHITE)
                             setPadding(dp(16), dp(12), dp(16), dp(12))
                             background = bubble(if (mine) blue else bubbleDark, 20f)
-                            setOnClickListener { playVoiceMessage(audioUrl, this) }
+                            setOnClickListener {
+                                try {
+                                    if (audioPlayer?.isPlaying == true) { audioPlayer?.pause(); text = "▶ Resume voice" }
+                                    else if (audioPlayer != null) { audioPlayer?.start(); text = "⏸" }
+                                    else playVoiceMessage(audioUrl, this)
+                                } catch (_: Exception) { playVoiceMessage(audioUrl, this) }
+                            }
                         }
                         row.addView(play, LinearLayout.LayoutParams(dp(190), -2))
                     } else if (!videoUrl.isNullOrBlank()) {
