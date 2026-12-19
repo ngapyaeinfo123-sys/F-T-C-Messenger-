@@ -1,0 +1,26 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isChatMember(chatId) {
+      return signedIn()
+        && request.auth.uid in firestore.get(
+          /databases/(default)/documents/chats/$(chatId)
+        ).data.members;
+    }
+
+    match /chat_media/{chatId}/{userId}/{fileName} {
+      allow read: if isChatMember(chatId);
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && isChatMember(chatId)
+        && request.resource.contentType.matches('video/.*')
+        && request.resource.size <= 30 * 1024 * 1024;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == userId && isChatMember(chatId);
+    }
+  }
+}
