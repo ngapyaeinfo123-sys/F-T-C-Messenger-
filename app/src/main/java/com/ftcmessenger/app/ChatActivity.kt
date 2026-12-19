@@ -14,6 +14,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.view.Gravity
+import android.view.inputmethod.EditorInfo
 import android.widget.*
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
@@ -39,6 +40,7 @@ class ChatActivity : Activity() {
     private val pickPhoto = 2011
     private val pickVideo = 2012
     private val MAX_VIDEO_SIZE_BYTES = 30L * 1024L * 1024L
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,16 +51,16 @@ class ChatActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
-            setPadding(10, 8, 10, 8)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 8, 4, 12)
+            setPadding(dp(4), dp(8), dp(4), dp(12))
         }
         header.addView(TextView(this).apply {
             text = "‹"; textSize = 36f; setTextColor(blue)
-            setPadding(8, 0, 16, 0); setOnClickListener { finish() }
+            setPadding(dp(8), 0, dp(16), 0); setOnClickListener { finish() }
         })
         val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titleBox.addView(TextView(this).apply {
@@ -73,25 +75,25 @@ class ChatActivity : Activity() {
 
         messageList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(4, 8, 4, 8)
+            setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         scroll = ScrollView(this).apply { isFillViewport = true; addView(messageList) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         replyPreview = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 13f
-            setPadding(12, 6, 12, 6); visibility = android.view.View.GONE
+            setPadding(dp(12), dp(6), dp(12), dp(6)); visibility = android.view.View.GONE
             setOnClickListener { clearReply() }
         }
         root.addView(replyPreview)
 
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 8, 0, 4)
+            setPadding(0, dp(8), 0, dp(4))
         }
         val attach = TextView(this).apply {
             text = "＋"; textSize = 30f; setTextColor(blue)
-            gravity = Gravity.CENTER; setPadding(4, 0, 8, 0)
+            gravity = Gravity.CENTER; setPadding(dp(4), 0, dp(8), 0)
             setOnClickListener {
                 AlertDialog.Builder(this@ChatActivity).setTitle("Attach media")
                     .setItems(arrayOf("Photo", "Video")) { _, which ->
@@ -109,18 +111,33 @@ class ChatActivity : Activity() {
         messageInput = EditText(this).apply {
             hint = "Message..."; textSize = 16f
             setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
-            setSingleLine(true); setPadding(16, 10, 16, 10)
+            setSingleLine(true); setPadding(dp(16), dp(10), dp(16), dp(10))
+            imeOptions = EditorInfo.IME_ACTION_SEND
             background = bubble(bubbleDark, 26f)
         }
         sendButton = TextView(this).apply {
             text = "➤"; textSize = 22f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE); background = bubble(blue, 28f)
+            isEnabled = false
+            alpha = 0.5f
         }
-        bottom.addView(attach, LinearLayout.LayoutParams(42, 50))
+        bottom.addView(attach, LinearLayout.LayoutParams(dp(42), dp(50)))
         bottom.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
-        bottom.addView(sendButton, LinearLayout.LayoutParams(54, 50).apply { setMargins(8, 0, 0, 0) })
+        bottom.addView(sendButton, LinearLayout.LayoutParams(dp(54), dp(50)).apply { setMargins(dp(8), 0, 0, 0) })
         root.addView(bottom)
         setContentView(root)
+        messageInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val canSend = !s.isNullOrBlank()
+                sendButton.isEnabled = canSend
+                sendButton.alpha = if (canSend) 1f else 0.5f
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        messageInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) { sendMessage(); true } else false
+        }
         sendButton.setOnClickListener { sendMessage() }
     }
 
@@ -240,11 +257,12 @@ class ChatActivity : Activity() {
 
     private fun sendMessage() {
         val message = messageInput.text.toString().trim()
-        if (message.isEmpty()) return
+        if (message.isEmpty() || !sendButton.isEnabled) return
         sendButton.isEnabled = false
+        sendButton.alpha = 0.5f
         FirebaseManager.sendMessage(chatId, message, replyId, replyBody,
-            onSuccess = { messageInput.text.clear(); clearReply(); sendButton.isEnabled = true },
-            onError = { toast(it); sendButton.isEnabled = true }
+            onSuccess = { messageInput.text.clear(); clearReply(); sendButton.isEnabled = false; sendButton.alpha = 0.5f },
+            onError = { toast(it); sendButton.isEnabled = messageInput.text.isNotBlank(); sendButton.alpha = if (messageInput.text.isNotBlank()) 1f else 0.5f }
         )
     }
 
