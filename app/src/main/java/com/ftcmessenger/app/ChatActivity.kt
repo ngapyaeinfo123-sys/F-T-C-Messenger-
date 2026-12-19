@@ -15,6 +15,7 @@ import android.view.Gravity
 import android.widget.*
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.storage.FirebaseStorage
 import java.io.ByteArrayOutputStream
 
@@ -28,6 +29,7 @@ class ChatActivity : Activity() {
     private lateinit var replyPreview: TextView
     private var replyId: String? = null
     private var replyBody: String? = null
+    private var messagesListener: ListenerRegistration? = null
     private val blue = Color.rgb(35, 120, 255)
     private val bubbleDark = Color.rgb(38, 38, 42)
     private val pickPhoto = 2011
@@ -216,8 +218,15 @@ class ChatActivity : Activity() {
         )
     }
 
+    override fun onStop() {
+        messagesListener?.remove()
+        messagesListener = null
+        super.onStop()
+    }
+
     private fun loadMessages() {
-        FirebaseManager.db.collection("chats").document(chatId)
+        messagesListener?.remove()
+        messagesListener = FirebaseManager.db.collection("chats").document(chatId)
             .collection("messages").orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) { toast(error.message ?: "Message load failed"); return@addSnapshotListener }
