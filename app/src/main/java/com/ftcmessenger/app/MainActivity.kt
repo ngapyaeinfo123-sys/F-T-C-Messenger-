@@ -86,14 +86,36 @@ class MainActivity : Activity() {
     private fun setupScreen(title: String) {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 20, 20, 20)
+            setPadding(dp(12), dp(12), dp(12), dp(16))
             setBackgroundColor(bg)
         }
-        val heading = TextView(this).apply {
-            text = title; textSize = 26f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(blue); gravity = Gravity.CENTER; setPadding(5, 15, 5, 20)
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
         }
-        root.addView(heading)
+        val back = TextView(this).apply {
+            text = "‹"
+            textSize = 38f
+            typeface = Typeface.DEFAULT
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = rounded(Color.rgb(38, 38, 38), 50f)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Back"
+            setOnClickListener { onBackPressed() }
+        }
+        toolbar.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+            marginEnd = dp(12)
+        })
+        val heading = TextView(this).apply {
+            text = title; textSize = 23f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(blue); gravity = Gravity.CENTER_VERTICAL
+            maxLines = 1
+        }
+        toolbar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(toolbar)
         setContentView(root)
     }
 
