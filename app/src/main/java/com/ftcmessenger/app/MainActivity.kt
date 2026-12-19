@@ -518,17 +518,48 @@ class MainActivity : Activity() {
     private fun showStory(base64: String, ownerName: String) {
         try {
             val bytes = Base64.decode(base64, Base64.DEFAULT)
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: run {
+                toast("Could not open story"); return
+            }
+            val dialog = android.app.Dialog(this)
+            val storyRoot = android.widget.FrameLayout(this).apply {
+                setBackgroundColor(Color.BLACK)
+            }
             val image = ImageView(this).apply {
                 setImageBitmap(bitmap)
-                adjustViewBounds = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = false
+                contentDescription = "$ownerName story"
             }
-            android.app.AlertDialog.Builder(this)
-                .setTitle(ownerName + "'s Story")
-                .setView(image)
-                .setPositiveButton("Close", null)
-                .show()
+            storyRoot.addView(image, android.widget.FrameLayout.LayoutParams(-1, -1))
+            val name = TextView(this).apply {
+                text = ownerName
+                textSize = 18f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                setPadding(dp(18), dp(18), dp(12), dp(18))
+                setShadowLayer(5f, 1f, 1f, Color.BLACK)
+            }
+            storyRoot.addView(name, android.widget.FrameLayout.LayoutParams(-1, dp(64),
+                Gravity.TOP or Gravity.START))
+            val close = TextView(this).apply {
+                text = "✕"
+                textSize = 26f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setBackground(rounded(Color.rgb(55, 55, 55), 50f))
+                setOnClickListener { dialog.dismiss() }
+            }
+            val closeParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48),
+                Gravity.TOP or Gravity.END).apply {
+                setMargins(0, dp(12), dp(12), 0)
+            }
+            storyRoot.addView(close, closeParams)
+            dialog.setContentView(storyRoot)
+            dialog.window?.setBackgroundDrawableResource(android.R.color.black)
+            dialog.window?.setLayout(-1, -1)
+            dialog.show()
+            dialog.window?.setLayout(-1, -1)
         } catch (_: Exception) { toast("Could not open story") }
     }
 
