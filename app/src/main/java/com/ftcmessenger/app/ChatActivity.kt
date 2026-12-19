@@ -111,7 +111,9 @@ class ChatActivity : Activity() {
         messageInput = EditText(this).apply {
             hint = "Message..."; textSize = 16f
             setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
-            setSingleLine(true); setPadding(dp(16), dp(10), dp(16), dp(10))
+            setSingleLine(true)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(4000))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
             imeOptions = EditorInfo.IME_ACTION_SEND
             background = bubble(bubbleDark, 26f)
         }
