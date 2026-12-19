@@ -35,6 +35,18 @@ Before testing with your own Firebase project:
 
 **Important:** Committing rules to GitHub does not publish them to Firebase. They must be copied/published in the Firebase Console (or deployed with the Firebase CLI).
 
+### Optional: deploy Firebase rules from GitHub Actions
+
+The repository includes a manual workflow named **Deploy Firebase Rules**. To authorize it:
+
+1. In Google Cloud Console for project `ftc-messenger`, create a dedicated service account with only the permissions required to deploy Firebase Security Rules.
+2. Create a JSON key for that service account and add the complete JSON as a GitHub repository Actions secret named `FIREBASE_SERVICE_ACCOUNT` (Repository Settings > Secrets and variables > Actions).
+3. Never commit the JSON key or send it in chat. Keep it private and rotate/revoke it if it is exposed.
+4. In GitHub Actions, run **Deploy Firebase Rules** manually.
+
+This workflow deploys only the repository's Firestore and Storage rules. It does not enable Authentication providers, create a Firestore database, or enable the Storage bucket; those are one-time Firebase Console setup tasks.
+
+
 ## Build an APK with GitHub Actions
 
 1. Open the repository's **Actions** tab.
