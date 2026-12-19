@@ -713,11 +713,51 @@ class MainActivity : Activity() {
         }
         profilePhotoView = photo
         root.addView(photo)
+
+        val ftcIdRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(8), dp(8))
+            background = rounded(Color.rgb(28, 42, 66), 18f)
+        }
+        val ftcIdLabel = TextView(this).apply {
+            text = "FTC ID  •  Loading..."
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setPadding(dp(6), dp(8), dp(6), dp(8))
+        }
+        ftcIdRow.addView(ftcIdLabel, LinearLayout.LayoutParams(0, -2, 1f))
+        val copyIdButton = TextView(this).apply {
+            text = "COPY"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = rounded(blue, 18f)
+            setOnClickListener {
+                val id = ftcIdLabel.tag?.toString().orEmpty()
+                if (id.isNotBlank()) {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FTC ID", id))
+                    toast("FTC ID copied")
+                } else toast("FTC ID မရသေးပါ")
+            }
+        }
+        ftcIdRow.addView(copyIdButton)
+        root.addView(ftcIdRow, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(0, dp(8), 0, dp(14))
+        })
+
         val nameInput = addInput("Your name")
         val bioInput = addInput("Your bio")
         bioInput.filters = arrayOf(android.text.InputFilter.LengthFilter(160))
 
         db.collection("users").document(myUid()).get().addOnSuccessListener { user ->
+            val ftcId = user.getString("ftcId")?.takeIf { it.isNotBlank() } ?: makeFtcId(myUid())
+            ftcIdLabel.text = "FTC ID  •  $ftcId"
+            ftcIdLabel.tag = ftcId
             nameInput.setText(user.getString("name") ?: "")
             bioInput.setText(user.getString("bio") ?: "")
             user.getString("photoBase64")?.takeIf { it.isNotEmpty() }?.let { showPhoto(photo, it) }
