@@ -10,11 +10,11 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
-            android:name=".ChatActivity"
+            android:name="com.ftcmessenger.app.ChatActivity"
             android:exported="false" />
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.ftcmessenger.app.MainActivity"
             android:exported="true">
 
             <intent-filter>
