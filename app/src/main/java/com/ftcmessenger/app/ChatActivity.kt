@@ -32,6 +32,8 @@ class ChatActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var sendButton: TextView
     private lateinit var replyPreview: TextView
+    private var isGroupChat = false
+    private val senderNameCache = mutableMapOf<String, String>()
     private var replyId: String? = null
     private var replyBody: String? = null
     private var messagesListener: ListenerRegistration? = null
@@ -46,6 +48,7 @@ class ChatActivity : Activity() {
         super.onCreate(savedInstanceState)
         chatId = intent.getStringExtra("chatId") ?: ""
         chatTitle = intent.getStringExtra("chatTitle") ?: "FTC MESSENGER"
+        isGroupChat = intent.getBooleanExtra("isGroup", false)
         if (chatId.isEmpty()) { finish(); return }
 
         val root = LinearLayout(this).apply {
@@ -307,6 +310,26 @@ class ChatActivity : Activity() {
                         setOnLongClickListener {
                             showMessageActions(doc.id, text, mine)
                             true
+                        }
+                    }
+                    if (isGroupChat && !mine && sender.isNotBlank()) {
+                        val senderLabel = TextView(this).apply {
+                            text = senderNameCache[sender] ?: "Member"
+                            textSize = 12f
+                            setTextColor(Color.LTGRAY)
+                            setPadding(10, 0, 10, 3)
+                        }
+                        row.addView(senderLabel)
+                        if (!senderNameCache.containsKey(sender)) {
+                            FirebaseManager.db.collection("users").document(sender).get()
+                                .addOnSuccessListener { user ->
+                                    val displayName = user.getString("name")
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: user.getString("ftcId")
+                                        ?: "Member"
+                                    senderNameCache[sender] = displayName
+                                    senderLabel.text = displayName
+                                }
                         }
                     }
                     val reply = doc.getString("replyText")
