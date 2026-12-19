@@ -896,15 +896,89 @@ class MainActivity : Activity() {
 
     private fun showGroupChats() {
         setupScreen("MY GROUP CHATS")
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(list)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val loading = TextView(this).apply {
+            text = "Loading group chats..."
+            textSize = 14f
+            setTextColor(secondary)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        list.addView(loading)
+
         db.collection("chats").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
-                val groups = result.documents.filter { it.getString("type") == "group" }
-                if (groups.isEmpty()) addText("No group chats yet")
-                groups.forEach { doc ->
-                    val name = doc.getString("groupName") ?: "Group"
-                    addButton(name) { launchChat(doc.id, name) }
+                val groups = result.documents
+                    .filter { it.getString("type") == "group" }
+                    .sortedByDescending { it.getTimestamp("lastMessageAt")?.toDate()?.time ?: it.getTimestamp("createdAt")?.toDate()?.time ?: 0L }
+
+                list.removeAllViews()
+                if (groups.isEmpty()) {
+                    list.addView(TextView(this).apply {
+                        text = "No group chats yet. Create a group to start chatting."
+                        textSize = 15f
+                        setTextColor(Color.LTGRAY)
+                        setPadding(dp(12), dp(20), dp(12), dp(20))
+                    })
                 }
-            }.addOnFailureListener { toast(it.message ?: "Could not load groups") }
+
+                groups.forEach { doc ->
+                    val name = doc.getString("groupName")?.takeIf { it.isNotBlank() } ?: "Group"
+                    val preview = doc.getString("lastMessage")?.takeIf { it.isNotBlank() } ?: "Tap to start chatting"
+                    val memberCount = (doc.get("members") as? List<*>)?.size ?: 0
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = rounded(panel, 16f)
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { launchChat(doc.id, name) }
+                    }
+                    val avatar = TextView(this).apply {
+                        text = "👥"
+                        textSize = 25f
+                        gravity = Gravity.CENTER
+                        setBackground(rounded(Color.rgb(55, 75, 105), 30f))
+                    }
+                    card.addView(avatar, LinearLayout.LayoutParams(dp(54), dp(54)))
+                    val details = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(12), 0, dp(8), 0)
+                    }
+                    details.addView(TextView(this).apply {
+                        text = name
+                        textSize = 16f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(Color.WHITE)
+                        maxLines = 1
+                    })
+                    details.addView(TextView(this).apply {
+                        text = preview
+                        textSize = 13f
+                        setTextColor(secondary)
+                        maxLines = 1
+                    })
+                    details.addView(TextView(this).apply {
+                        text = "$memberCount members"
+                        textSize = 11f
+                        setTextColor(Color.GRAY)
+                    })
+                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                    list.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                        setMargins(dp(6), dp(5), dp(6), dp(5))
+                    })
+                }
+            }.addOnFailureListener {
+                loading.text = "Could not load group chats. Check your connection and try again."
+                toast(it.message ?: "Could not load groups")
+            }
+        addButton("CREATE GROUP") { showCreateGroup() }
         addButton("BACK") { showHome() }
     }
 
