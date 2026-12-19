@@ -271,12 +271,12 @@ class ChatActivity : Activity() {
             audioPlayer = null
             button.text = "…"
             val bytes = Base64.decode(encoded, Base64.DEFAULT)
-            tempFile = File(cacheDir, "ftc_play_" + System.currentTimeMillis() + ".m4a")
-            tempFile.writeBytes(bytes)
+            val playbackFile = File(cacheDir, "ftc_play_" + System.currentTimeMillis() + ".m4a")
+            tempFile = playbackFile
+            playbackFile.writeBytes(bytes)
             val player = MediaPlayer()
             audioPlayer = player
-            player.setDataSource(tempFile.absolutePath)
-            val playbackFile = tempFile
+            player.setDataSource(playbackFile.absolutePath)
             player.setOnPreparedListener { it.start(); button.text = "⏸" }
             player.setOnCompletionListener {
                 it.release()
