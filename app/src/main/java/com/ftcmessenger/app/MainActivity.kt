@@ -32,6 +32,50 @@ class MainActivity : Activity() {
     private var selectedPhotoBase64: String? = null
     private var profilePhotoView: ImageView? = null
 
+    private val screenHistory = mutableListOf<String>()
+    private var currentScreen = ""
+    private var restoringScreen = false
+
+    private fun enterScreen(screen: String, homeRoot: Boolean = false) {
+        if (!restoringScreen) {
+            if (homeRoot) {
+                screenHistory.clear()
+            } else if (currentScreen.isNotBlank() && currentScreen != screen) {
+                screenHistory.add(currentScreen)
+            }
+        }
+        currentScreen = screen
+    }
+
+    override fun onBackPressed() {
+        if (screenHistory.isEmpty()) {
+            if (currentScreen != "HOME" && currentScreen != "LOGIN") {
+                restoringScreen = true
+                showHome()
+                restoringScreen = false
+            } else {
+                super.onBackPressed()
+            }
+            return
+        }
+        val previous = screenHistory.removeAt(screenHistory.lastIndex)
+        restoringScreen = true
+        when (previous) {
+            "HOME" -> showHome()
+            "MENU" -> showMenu()
+            "PROFILE" -> showProfile()
+            "SETTINGS" -> showSettings()
+            "FIND_FRIENDS" -> showFindFriends()
+            "FRIENDS" -> showFriends()
+            "REQUESTS" -> showRequests()
+            "CREATE_GROUP" -> showCreateGroup()
+            "GROUP_CHATS" -> showGroupChats()
+            "LOGIN" -> showLogin()
+            else -> showHome()
+        }
+        restoringScreen = false
+    }
+
     companion object { private const val PICK_IMAGE = 1001; private const val PICK_STORY = 1002 }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,7 +127,7 @@ class MainActivity : Activity() {
     private fun toast(message: String) =
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private fun showLogin() {
+    private fun showLogin() {\n        enterScreen("LOGIN", homeRoot = true)
         val screen = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(4, 10, 28))
         }
@@ -306,7 +350,7 @@ class MainActivity : Activity() {
     private fun makeFtcId(uid: String) = "FTC" + uid.take(8).uppercase()
     private fun myUid() = auth.currentUser?.uid ?: ""
 
-    private fun showHome() {
+    private fun showHome() {\n        enterScreen("HOME", homeRoot = true)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(18, 18, 18))
@@ -730,7 +774,7 @@ class MainActivity : Activity() {
         parent.addView(row)
     }
 
-    private fun showMenu() {
+    private fun showMenu() {\n        enterScreen("MENU")
         setupScreen("MENU")
         addButton("MY PROFILE") { showProfile() }
         addButton("FIND FRIENDS") { showFindFriends() }
@@ -741,7 +785,7 @@ class MainActivity : Activity() {
         addButton("BACK TO CHATS") { showHome() }
     }
 
-    private fun showSettings() {
+    private fun showSettings() {\n        enterScreen("SETTINGS")
         setupScreen("SETTINGS & PRIVACY")
         addText("Account")
         addButton("MY PROFILE") { showProfile() }
@@ -751,7 +795,7 @@ class MainActivity : Activity() {
         addButton("BACK") { showMenu() }
     }
 
-    private fun showProfile() {
+    private fun showProfile() {\n        enterScreen("PROFILE")
         setupScreen("MY PROFILE")
         val photo = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(180), dp(180)).apply {
@@ -1012,7 +1056,7 @@ class MainActivity : Activity() {
         } catch (_: Exception) { }
     }
 
-    private fun showFindFriends() {
+    private fun showFindFriends() {\n        enterScreen("FIND_FRIENDS")
         setupScreen("FIND FRIENDS")
         val input = addInput("Enter FTC ID")
         addButton("SEARCH") {
@@ -1080,7 +1124,7 @@ class MainActivity : Activity() {
             }.addOnFailureListener { toast(it.message ?: "Could not check friendship") }
     }
 
-    private fun showRequests() {
+    private fun showRequests() {\n        enterScreen("REQUESTS")
         setupScreen("FRIEND REQUESTS")
         addText("People who want to connect with you")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1162,7 +1206,7 @@ class MainActivity : Activity() {
             .addOnFailureListener { toast(it.message ?: "Could not accept request") }
     }
 
-    private fun showFriends() {
+    private fun showFriends() {\n        enterScreen("FRIENDS")
         setupScreen("MY FRIENDS")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(list) }
@@ -1250,7 +1294,7 @@ class MainActivity : Activity() {
         }.addOnFailureListener { toast(it.message ?: "Could not open chat") }
     }
 
-    private fun showCreateGroup() {
+    private fun showCreateGroup() {\n        enterScreen("CREATE_GROUP")
         setupScreen("CREATE GROUP")
         val groupName = addInput("Group name")
         groupName.filters = arrayOf(android.text.InputFilter.LengthFilter(40))
@@ -1362,7 +1406,7 @@ class MainActivity : Activity() {
             .addOnFailureListener { toast(it.message ?: "Group creation failed") }
     }
 
-    private fun showGroupChats() {
+    private fun showGroupChats() {\n        enterScreen("GROUP_CHATS")
         setupScreen("MY GROUP CHATS")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
