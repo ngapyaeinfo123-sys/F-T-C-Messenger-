@@ -402,7 +402,7 @@ class MainActivity : Activity() {
 
         content.addView(TextView(this).apply {
             text = "Stories"
-            textSize = 20f
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(dp(18), dp(8), dp(8), dp(8))
@@ -419,10 +419,11 @@ class MainActivity : Activity() {
         val createStory = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), 0, dp(5), 0)
+            setPadding(dp(4), 0, dp(4), 0)
         }
         val ownAvatar = FrameLayout(this).apply {
-            background = rounded(Color.rgb(55, 55, 55), 100f)
+            background = rounded(Color.rgb(70, 70, 70), 100f)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
             clipToOutline = true
         }
         val ownAvatarPhoto = ImageView(this).apply {
@@ -433,7 +434,7 @@ class MainActivity : Activity() {
         ownAvatar.addView(ownAvatarPhoto, FrameLayout.LayoutParams(-1, -1))
         val ownAvatarInitial = TextView(this).apply {
             text = "?"
-            textSize = 34f
+            textSize = 23f
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -449,21 +450,24 @@ class MainActivity : Activity() {
         }
         val addStoryBadge = TextView(this).apply {
             text = "+"
-            textSize = 24f
+            textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = rounded(blue, 100f)
-            elevation = dp(4).toFloat()
+            elevation = dp(3).toFloat()
         }
-        ownAvatar.addView(addStoryBadge, FrameLayout.LayoutParams(dp(38), dp(38),
-            Gravity.BOTTOM or Gravity.END).apply {
-            setMargins(0, 0, dp(2), dp(2))
-        })
-        createStory.addView(ownAvatar, LinearLayout.LayoutParams(dp(116), dp(116)))
+        ownAvatar.addView(addStoryBadge, FrameLayout.LayoutParams(dp(23), dp(23),
+            Gravity.BOTTOM or Gravity.END))
+        createStory.addView(ownAvatar, LinearLayout.LayoutParams(dp(68), dp(68)))
         createStory.addView(TextView(this).apply {
-            text = "Add to story"; textSize = 16f; setTextColor(Color.LTGRAY)
-        })
+            text = "Your story"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            setPadding(0, dp(5), 0, 0)
+        }, LinearLayout.LayoutParams(dp(76), -2))
         createStory.setOnClickListener {
             startActivityForResult(
                 Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),
@@ -472,8 +476,8 @@ class MainActivity : Activity() {
         }
         stories.addView(createStory)
         val storyLoading = TextView(this).apply {
-            text = "Loading stories..."
-            textSize = 13f
+            text = "Loading..."
+            textSize = 12f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -481,7 +485,7 @@ class MainActivity : Activity() {
         storyLoading.isClickable = true
         storyLoading.isFocusable = true
         storyLoading.setOnClickListener { showHome() }
-        stories.addView(storyLoading, LinearLayout.LayoutParams(-2, dp(108)))
+        stories.addView(storyLoading, LinearLayout.LayoutParams(dp(76), dp(68))
 
         db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
             .addOnSuccessListener { result ->
@@ -504,20 +508,22 @@ class MainActivity : Activity() {
                         val story = LinearLayout(this).apply {
                             orientation = LinearLayout.VERTICAL
                             gravity = Gravity.CENTER
-                            setPadding(dp(7), 0, dp(7), 0)
+                            setPadding(dp(4), 0, dp(4), 0)
                         }
                         val avatar = FrameLayout(this).apply {
-                            background = rounded(Color.rgb(35, 75, 125), 100f)
+                            background = rounded(Color.rgb(35, 125, 255), 100f)
+                            setPadding(dp(3), dp(3), dp(3), dp(3))
                             clipToOutline = true
                         }
                         val avatarPhoto = ImageView(this).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP
+                            background = rounded(Color.rgb(45, 65, 95), 100f)
                             clipToOutline = true
                         }
                         avatar.addView(avatarPhoto, FrameLayout.LayoutParams(-1, -1))
                         val avatarInitial = TextView(this).apply {
                             text = name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-                            textSize = 34f
+                            textSize = 23f
                             typeface = Typeface.DEFAULT_BOLD
                             gravity = Gravity.CENTER
                             setTextColor(Color.WHITE)
@@ -527,10 +533,15 @@ class MainActivity : Activity() {
                             showPhoto(avatarPhoto, it)
                             avatarInitial.visibility = android.view.View.GONE
                         }
-                        story.addView(avatar, LinearLayout.LayoutParams(dp(108), dp(108)))
+                        story.addView(avatar, LinearLayout.LayoutParams(dp(68), dp(68)))
                         story.addView(TextView(this).apply {
-                            text = name.take(12); textSize = 14f; setTextColor(Color.WHITE)
-                        })
+                            text = name.take(11)
+                            textSize = 12f
+                            setTextColor(Color.WHITE)
+                            gravity = Gravity.CENTER
+                            maxLines = 1
+                            setPadding(0, dp(5), 0, 0)
+                        }, LinearLayout.LayoutParams(dp(76), -2))
                         story.setOnClickListener {
                             val photo = storyDoc.getString("photoBase64")
                             if (photo.isNullOrBlank()) toast("Story unavailable")
