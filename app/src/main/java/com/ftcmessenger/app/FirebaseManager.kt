@@ -33,7 +33,11 @@ object FirebaseManager {
         if (!replyTo.isNullOrBlank()) data["replyTo"] = replyTo
         if (!replyText.isNullOrBlank()) data["replyText"] = replyText.take(300)
         db.collection("chats").document(chatId).collection("messages").add(data)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                db.collection("chats").document(chatId).update(
+                    mapOf("lastMessage" to message.take(100), "lastMessageAt" to FieldValue.serverTimestamp())
+                ).addOnCompleteListener { onSuccess() }
+            }
             .addOnFailureListener { onError(it.message ?: "Message failed") }
     }
 }
