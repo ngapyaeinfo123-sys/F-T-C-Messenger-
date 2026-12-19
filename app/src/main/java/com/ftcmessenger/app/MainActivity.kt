@@ -485,7 +485,7 @@ class MainActivity : Activity() {
         storyLoading.isClickable = true
         storyLoading.isFocusable = true
         storyLoading.setOnClickListener { showHome() }
-        stories.addView(storyLoading, LinearLayout.LayoutParams(dp(76), dp(68))
+        stories.addView(storyLoading, LinearLayout.LayoutParams(dp(76), dp(68)))
 
         db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
             .addOnSuccessListener { result ->
