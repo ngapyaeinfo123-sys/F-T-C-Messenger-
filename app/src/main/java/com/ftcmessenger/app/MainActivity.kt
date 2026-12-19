@@ -468,13 +468,26 @@ class MainActivity : Activity() {
                             gravity = Gravity.CENTER
                             setPadding(dp(7), 0, dp(7), 0)
                         }
-                        val avatar = ImageView(this).apply {
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            background = rounded(blue, 100f)
+                        val avatar = FrameLayout(this).apply {
+                            background = rounded(Color.rgb(35, 75, 125), 100f)
                             clipToOutline = true
                         }
+                        val avatarPhoto = ImageView(this).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            clipToOutline = true
+                        }
+                        avatar.addView(avatarPhoto, FrameLayout.LayoutParams(-1, -1))
+                        val avatarInitial = TextView(this).apply {
+                            text = name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                            textSize = 34f
+                            typeface = Typeface.DEFAULT_BOLD
+                            gravity = Gravity.CENTER
+                            setTextColor(Color.WHITE)
+                        }
+                        avatar.addView(avatarInitial, FrameLayout.LayoutParams(-1, -1))
                         storyDoc.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let {
-                            showPhoto(avatar, it)
+                            showPhoto(avatarPhoto, it)
+                            avatarInitial.visibility = android.view.View.GONE
                         }
                         story.addView(avatar, LinearLayout.LayoutParams(dp(108), dp(108)))
                         story.addView(TextView(this).apply {
