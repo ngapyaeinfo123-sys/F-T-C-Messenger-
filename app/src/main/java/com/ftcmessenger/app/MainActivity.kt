@@ -226,12 +226,13 @@ class MainActivity : Activity() {
                             gravity = Gravity.CENTER
                             setPadding(7, 0, 7, 0)
                         }
-                        val avatar = TextView(this).apply {
-                            text = name.take(1).uppercase()
-                            textSize = 30f
-                            gravity = Gravity.CENTER
-                            setTextColor(Color.WHITE)
+                        val avatar = ImageView(this).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
                             background = rounded(blue, 100f)
+                            clipToOutline = true
+                        }
+                        storyDoc.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let {
+                            showPhoto(avatar, it)
                         }
                         story.addView(avatar, LinearLayout.LayoutParams(108, 108))
                         story.addView(TextView(this).apply {
@@ -262,7 +263,7 @@ class MainActivity : Activity() {
         db.collection("chats").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
                 val chats = result.documents.sortedByDescending {
-                    it.getTimestamp("createdAt")?.seconds ?: 0L
+                    it.getTimestamp("lastMessageAt")?.seconds ?: it.getTimestamp("createdAt")?.seconds ?: 0L
                 }
                 if (chats.isEmpty()) {
                     chatList.addView(TextView(this).apply {
@@ -276,13 +277,13 @@ class MainActivity : Activity() {
                     val otherUid = members?.filterIsInstance<String>()?.firstOrNull { it != myUid() }
                     val title = if (isGroup) chat.getString("groupName") ?: "Group" else "Loading..."
                     if (isGroup) {
-                        addChatRow(chatList, title, "Group conversation", null) {
+                        addChatRow(chatList, title, chat.getString("lastMessage") ?: "Group conversation", null) {
                             launchChat(chat.id, title)
                         }
                     } else if (otherUid != null) {
                         db.collection("users").document(otherUid).get().addOnSuccessListener { user ->
                             val name = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
-                            addChatRow(chatList, name, "Tap to open conversation", user.getString("photoBase64")) {
+                            addChatRow(chatList, name, chat.getString("lastMessage") ?: "Tap to open conversation", user.getString("photoBase64")) {
                                 launchChat(chat.id, name)
                             }
                         }
