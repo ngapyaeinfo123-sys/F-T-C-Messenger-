@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private val bg = Color.rgb(0, 0, 0)
     private val panel = Color.rgb(32, 32, 32)
     private val secondary = Color.rgb(180, 180, 180)
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     private lateinit var root: LinearLayout
     private var selectedPhotoBase64: String? = null
     private var profilePhotoView: ImageView? = null
@@ -125,7 +126,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(18, 18, 18, 10)
+            setPadding(dp(18), dp(18), dp(18), dp(10))
         }
         header.addView(TextView(this).apply {
             text = "FTC MESSENGER"
@@ -138,12 +139,12 @@ class MainActivity : Activity() {
             textSize = 34f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(12, 0, 12, 0)
+            setPadding(dp(12), 0, dp(12), 0)
             setOnClickListener { showFindFriends() }
         }
         header.addView(compose)
         val myProfile = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(52, 52)
+            layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(blue, 50f); clipToOutline = true
             setOnClickListener { showProfile() }
@@ -160,17 +161,17 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setSingleLine(true)
-            setPadding(18, 8, 18, 8)
+            setPadding(dp(18), dp(8), dp(18), dp(8))
             background = rounded(Color.rgb(48, 48, 48), 32f)
         }
-        root.addView(search, LinearLayout.LayoutParams(-1, 72).apply {
-            setMargins(18, 8, 18, 14)
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(56)).apply {
+            setMargins(dp(18), dp(8), dp(18), dp(14))
         })
 
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 12)
+            setPadding(0, 0, 0, dp(12))
         }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -180,13 +181,13 @@ class MainActivity : Activity() {
             textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setPadding(18, 8, 8, 8)
+            setPadding(dp(18), dp(8), dp(8), dp(8))
         })
 
         val storyScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val stories = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(12, 4, 12, 12)
+            setPadding(dp(12), dp(4), dp(12), dp(12))
         }
         storyScroll.addView(stories)
         content.addView(storyScroll)
@@ -194,7 +195,7 @@ class MainActivity : Activity() {
         val createStory = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(5, 0, 5, 0)
+            setPadding(dp(5), 0, dp(5), 0)
         }
         val ownAvatar = TextView(this).apply {
             text = "+"
@@ -203,7 +204,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(55, 55, 55), 100f)
         }
-        createStory.addView(ownAvatar, LinearLayout.LayoutParams(116, 116))
+        createStory.addView(ownAvatar, LinearLayout.LayoutParams(dp(116), dp(116)))
         createStory.addView(TextView(this).apply {
             text = "Your story"; textSize = 16f; setTextColor(Color.LTGRAY)
         })
@@ -234,7 +235,7 @@ class MainActivity : Activity() {
                         storyDoc.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let {
                             showPhoto(avatar, it)
                         }
-                        story.addView(avatar, LinearLayout.LayoutParams(108, 108))
+                        story.addView(avatar, LinearLayout.LayoutParams(dp(108), dp(108)))
                         story.addView(TextView(this).apply {
                             text = name.take(12); textSize = 14f; setTextColor(Color.WHITE)
                         })
@@ -253,7 +254,7 @@ class MainActivity : Activity() {
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setPadding(18, 12, 8, 8)
+            setPadding(dp(18), dp(12), dp(8), dp(8))
         })
 
         val chatList = LinearLayout(this).apply {
@@ -331,12 +332,12 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 10, 16, 10)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
             tag = "$name $preview"
             setOnClickListener { action() }
         }
         val avatar = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(68, 68)
+            layoutParams = LinearLayout.LayoutParams(dp(68), dp(68))
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(Color.rgb(65, 65, 65), 100f)
             clipToOutline = true
@@ -345,7 +346,7 @@ class MainActivity : Activity() {
         row.addView(avatar)
         val labels = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 0, 0, 0)
+            setPadding(dp(14), 0, 0, 0)
         }
         labels.addView(TextView(this).apply {
             text = name; textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
