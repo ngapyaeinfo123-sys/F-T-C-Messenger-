@@ -785,33 +785,98 @@ class MainActivity : Activity() {
     private fun showCreateGroup() {
         setupScreen("CREATE GROUP")
         val groupName = addInput("Group name")
-        val friendList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(friendList)
+        groupName.filters = arrayOf(android.text.InputFilter.LengthFilter(40))
+
         val selectedFriends = mutableSetOf<String>()
+        val selectedCount = TextView(this).apply {
+            text = "Selected: 0"
+            textSize = 14f
+            setTextColor(blue)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        root.addView(selectedCount)
+
+        val loading = TextView(this).apply {
+            text = "Loading friends..."
+            textSize = 14f
+            setTextColor(secondary)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        root.addView(loading)
+
+        val friendList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        val friendScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(friendList)
+        }
+        root.addView(friendScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
         db.collection("friendships").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
-                if (result.isEmpty) friendList.addView(TextView(this).apply {
-                    text = "Add friends before creating a group"; setTextColor(Color.DKGRAY)
-                })
-                result.documents.forEach { doc ->
-                    val members = doc.get("members") as? List<*>
-                    val friendUid = members?.filterIsInstance<String>()?.firstOrNull { it != myUid() } ?: return@forEach
-                    db.collection("users").document(friendUid).get().addOnSuccessListener { user ->
-                        val label = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
-                        friendList.addView(CheckBox(this).apply {
-                            text = label; textSize = 16f; setTextColor(Color.WHITE)
-                            setOnCheckedChangeListener { _, checked ->
-                                if (checked) selectedFriends.add(friendUid) else selectedFriends.remove(friendUid)
-                            }
-                        })
-                    }
+                val friendUids = result.documents.mapNotNull { doc ->
+                    (doc.get("members") as? List<*>)?.filterIsInstance<String>()
+                        ?.firstOrNull { it != myUid() }
+                }.distinct()
+
+                if (friendUids.isEmpty()) {
+                    loading.text = "No friends yet. Add friends before creating a group."
+                    return@addOnSuccessListener
                 }
-            }.addOnFailureListener { toast(it.message ?: "Could not load friends") }
+
+                loading.text = "Choose friends to add"
+                var loadedCount = 0
+                friendUids.forEach { friendUid ->
+                    db.collection("users").document(friendUid).get()
+                        .addOnSuccessListener { user ->
+                            val displayName = user.getString("name")
+                                ?.takeIf { it.isNotBlank() }
+                                ?: user.getString("ftcId")
+                                ?: "Friend"
+
+                            val card = LinearLayout(this).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(dp(12), dp(8), dp(12), dp(8))
+                                background = rounded(panel, 16f)
+                            }
+                            val checkBox = CheckBox(this).apply {
+                                text = displayName
+                                textSize = 16f
+                                setTextColor(Color.WHITE)
+                                buttonTintList = android.content.res.ColorStateList.valueOf(blue)
+                                setOnCheckedChangeListener { _, checked ->
+                                    if (checked) selectedFriends.add(friendUid)
+                                    else selectedFriends.remove(friendUid)
+                                    selectedCount.text = "Selected: ${selectedFriends.size}"
+                                }
+                            }
+                            card.addView(checkBox, LinearLayout.LayoutParams(-1, -2))
+                            friendList.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                                setMargins(0, dp(4), 0, dp(4))
+                            })
+                        }
+                        .addOnFailureListener { /* Skip unavailable friend profile; continue loading others. */ }
+                        .addOnCompleteListener {
+                            loadedCount++
+                            if (loadedCount == friendUids.size && friendList.childCount == 0) {
+                                loading.text = "Could not load friend profiles. Try again."
+                            } else if (loadedCount == friendUids.size) {
+                                loading.text = "Select one or more friends"
+                            }
+                        }
+                }
+            }
+            .addOnFailureListener {
+                loading.text = "Could not load friends. Check your connection and try again."
+                toast(it.message ?: "Could not load friends")
+            }
 
         addButton("CREATE GROUP") {
             val name = groupName.text.toString().trim()
             if (name.isEmpty()) { toast("Enter group name"); return@addButton }
-            if (name.length > 40) { toast("Group name must be 40 characters or less"); return@addButton }
             if (selectedFriends.isEmpty()) { toast("Select at least one friend"); return@addButton }
             createGroup(name, selectedFriends.toList())
         }
