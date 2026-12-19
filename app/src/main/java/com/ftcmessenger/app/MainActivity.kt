@@ -859,29 +859,55 @@ class MainActivity : Activity() {
                 contentDescription = "$ownerName story"
             }
             storyRoot.addView(image, android.widget.FrameLayout.LayoutParams(-1, -1))
-            val name = TextView(this).apply {
-                text = ownerName
-                textSize = 18f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.WHITE)
-                setPadding(dp(18), dp(18), dp(12), dp(18))
-                setShadowLayer(5f, 1f, 1f, Color.BLACK)
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(22), dp(14), dp(12))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.rgb(150, 0, 0, 0), Color.TRANSPARENT)
+                )
             }
-            storyRoot.addView(name, android.widget.FrameLayout.LayoutParams(-1, dp(64),
-                Gravity.TOP or Gravity.START))
-            val close = TextView(this).apply {
-                text = "✕"
-                textSize = 26f
+            val avatar = TextView(this).apply {
+                text = ownerName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                textSize = 17f
+                typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
-                setBackground(rounded(Color.rgb(55, 55, 55), 50f))
+                background = rounded(Color.rgb(35, 105, 210), 50f)
+            }
+            header.addView(avatar, LinearLayout.LayoutParams(dp(42), dp(42)))
+            val owner = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), 0, 0, 0)
+            }
+            owner.addView(TextView(this).apply {
+                text = ownerName
+                textSize = 16f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                setShadowLayer(5f, 1f, 1f, Color.BLACK)
+                maxLines = 1
+            })
+            owner.addView(TextView(this).apply {
+                text = "FTC MESSENGER STORY"
+                textSize = 10f
+                letterSpacing = 0.08f
+                setTextColor(Color.rgb(205, 215, 230))
+            })
+            header.addView(owner, LinearLayout.LayoutParams(0, -2, 1f))
+            val close = TextView(this).apply {
+                text = "✕"
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                background = rounded(Color.rgb(75, 75, 75), 50f)
+                elevation = dp(3).toFloat()
                 setOnClickListener { dialog.dismiss() }
             }
-            val closeParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48),
-                Gravity.TOP or Gravity.END).apply {
-                setMargins(0, dp(12), dp(12), 0)
-            }
-            storyRoot.addView(close, closeParams)
+            header.addView(close, LinearLayout.LayoutParams(dp(42), dp(42)))
+            storyRoot.addView(header, android.widget.FrameLayout.LayoutParams(-1, dp(82),
+                Gravity.TOP or Gravity.START))
             dialog.setContentView(storyRoot)
             dialog.window?.setBackgroundDrawableResource(android.R.color.black)
             dialog.window?.setLayout(-1, -1)
