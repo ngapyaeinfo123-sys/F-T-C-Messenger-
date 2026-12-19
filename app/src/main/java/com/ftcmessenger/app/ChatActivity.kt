@@ -214,8 +214,14 @@ class ChatActivity : Activity() {
                     .add(data).addOnSuccessListener {
                         updateChatPreview("Video")
                         toast("Video ပို့ပြီးပါပြီ")
-                    }.addOnFailureListener { toast(it.message ?: "Video message save failed") }
-            }.addOnFailureListener { toast(it.message ?: "Video link failed") }
+                    }.addOnFailureListener { error ->
+                        ref.delete()
+                        toast(error.message ?: "Video message save failed. Uploaded file cleanup started.")
+                    }
+            }.addOnFailureListener { error ->
+                ref.delete()
+                toast(error.message ?: "Video link failed. Uploaded file cleanup started.")
+            }
         }.addOnFailureListener { toast(it.message ?: "Video upload failed. Storage Rules ကို စစ်ပါ") }
     }
 
