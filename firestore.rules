@@ -115,7 +115,7 @@ service cloud.firestore {
                 && request.resource.data.seenBy.size() <= resource.data.seenBy.size() + 1
                 && request.auth.uid in request.resource.data.seenBy))
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["reaction"])
-              || request.resource.data.reaction in ["👍", "❤️"])
+              || request.resource.data.reaction in ["👍", "❤️", "😂", "😮", "😢", "🔥", "👏"])
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["text", "deleted", "imageBase64", "videoUrl"])
               || (resource.data.senderId == request.auth.uid
                 && request.resource.data.deleted == true
