@@ -15,6 +15,7 @@ import android.view.Gravity
 import android.widget.*
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
+import com.google.firebase.storage.FirebaseStorage
 import java.io.ByteArrayOutputStream
 
 class ChatActivity : Activity() {
@@ -30,6 +31,7 @@ class ChatActivity : Activity() {
     private val blue = Color.rgb(35, 120, 255)
     private val bubbleDark = Color.rgb(38, 38, 42)
     private val pickPhoto = 2011
+    private val pickVideo = 2012
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,7 +86,17 @@ class ChatActivity : Activity() {
             text = "＋"; textSize = 30f; setTextColor(blue)
             gravity = Gravity.CENTER; setPadding(4, 0, 8, 0)
             setOnClickListener {
-                startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), pickPhoto)
+                AlertDialog.Builder(this).setTitle("Attach media")
+                    .setItems(arrayOf("Photo", "Video")) { _, which ->
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        if (which == 0) {
+                            intent.type = "image/*"
+                            startActivityForResult(intent, pickPhoto)
+                        } else {
+                            intent.type = "video/*"
+                            startActivityForResult(intent, pickVideo)
+                        }
+                    }.show()
             }
         }
         messageInput = EditText(this).apply {
@@ -109,11 +121,15 @@ class ChatActivity : Activity() {
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == pickPhoto && resultCode == RESULT_OK) {
+        if ((requestCode == pickPhoto || requestCode == pickVideo) && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
-            val encoded = compressPhoto(uri)
-            if (encoded == null) { toast("ဒီပုံကို ပို့လို့မရပါ။ အခြားပုံရွေးပါ။"); return }
-            sendImage(encoded)
+            if (requestCode == pickPhoto) {
+                val encoded = compressPhoto(uri)
+                if (encoded == null) { toast("ဒီပုံကို ပို့လို့မရပါ။ အခြားပုံရွေးပါ။"); return }
+                sendImage(encoded)
+            } else {
+                sendVideo(uri)
+            }
         }
     }
 
@@ -149,7 +165,40 @@ class ChatActivity : Activity() {
             "seenBy" to listOf(uid)
         )
         FirebaseManager.db.collection("chats").document(chatId).collection("messages")
-            .add(data).addOnFailureListener { toast(it.message ?: "Photo send failed") }
+            .add(data).addOnSuccessListener { updateChatPreview("Photo") }
+            .addOnFailureListener { toast(it.message ?: "Photo send failed") }
+    }
+
+    private fun sendVideo(uri: Uri) {
+        val uid = FirebaseManager.currentUid() ?: return
+        val mime = contentResolver.getType(uri) ?: "video/mp4"
+        if (!mime.startsWith("video/")) { toast("Video file မဟုတ်ပါ"); return }
+        toast("Video ပို့နေပါတယ်...")
+        val ref = FirebaseStorage.getInstance().reference
+            .child("chat_media/" + chatId + "/" + uid + "/" + System.currentTimeMillis())
+        ref.putFile(uri).addOnSuccessListener {
+            ref.downloadUrl.addOnSuccessListener { downloadUri ->
+                val data = hashMapOf<String, Any>(
+                    "senderId" to uid,
+                    "text" to "Video",
+                    "messageType" to "video",
+                    "videoUrl" to downloadUri.toString(),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "seenBy" to listOf(uid)
+                )
+                FirebaseManager.db.collection("chats").document(chatId).collection("messages")
+                    .add(data).addOnSuccessListener {
+                        updateChatPreview("Video")
+                        toast("Video ပို့ပြီးပါပြီ")
+                    }.addOnFailureListener { toast(it.message ?: "Video message save failed") }
+            }.addOnFailureListener { toast(it.message ?: "Video link failed") }
+        }.addOnFailureListener { toast(it.message ?: "Video upload failed. Storage Rules ကို စစ်ပါ") }
+    }
+
+    private fun updateChatPreview(preview: String) {
+        FirebaseManager.db.collection("chats").document(chatId).update(
+            mapOf("lastMessage" to preview, "lastMessageAt" to FieldValue.serverTimestamp())
+        )
     }
 
     private fun clearReply() {
@@ -191,7 +240,18 @@ class ChatActivity : Activity() {
                         setPadding(10, 2, 10, 2)
                     })
                     val imageData = doc.getString("imageBase64")
-                    if (!imageData.isNullOrBlank()) {
+                    val videoUrl = doc.getString("videoUrl")
+                    if (!videoUrl.isNullOrBlank()) {
+                        val video = VideoView(this).apply {
+                            setVideoURI(Uri.parse(videoUrl))
+                            val controller = MediaController(this@ChatActivity)
+                            controller.setAnchorView(this)
+                            setMediaController(controller)
+                            setOnPreparedListener { player -> player.isLooping = false }
+                        }
+                        row.addView(video, LinearLayout.LayoutParams(
+                            (resources.displayMetrics.widthPixels * 0.72).toInt(), 220))
+                    } else if (!imageData.isNullOrBlank()) {
                         try {
                             val bytes = Base64.decode(imageData, Base64.DEFAULT)
                             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
