@@ -13,6 +13,7 @@ import com.google.firebase.firestore.Query
 class ChatActivity : Activity() {
 
     private lateinit var chatId: String
+    private lateinit var chatTitle: String
     private lateinit var messageList: LinearLayout
     private lateinit var messageInput: EditText
     private lateinit var scroll: ScrollView
@@ -25,6 +26,7 @@ class ChatActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         chatId = intent.getStringExtra("chatId") ?: ""
+        chatTitle = intent.getStringExtra("chatTitle") ?: "FTC MESSENGER"
 
         if (chatId.isEmpty()) {
             finish()
@@ -38,7 +40,7 @@ class ChatActivity : Activity() {
         }
 
         val header = TextView(this).apply {
-            text = "FTC MESSENGER"
+            text = chatTitle
             textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(blue)
@@ -89,10 +91,12 @@ class ChatActivity : Activity() {
         )
 
         root.addView(header)
+
         root.addView(
             scroll,
             LinearLayout.LayoutParams(-1, 0, 1f)
         )
+
         root.addView(bottom)
 
         setContentView(root)
@@ -169,6 +173,7 @@ class ChatActivity : Activity() {
                         textSize = 16f
                         setTextColor(Color.BLACK)
                         setPadding(14, 10, 14, 10)
+
                         background = bubble(
                             if (mine)
                                 Color.rgb(210, 232, 255)
@@ -196,7 +201,10 @@ class ChatActivity : Activity() {
             }
     }
 
-    private fun bubble(color: Int, radius: Float): GradientDrawable {
+    private fun bubble(
+        color: Int,
+        radius: Float
+    ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = radius
