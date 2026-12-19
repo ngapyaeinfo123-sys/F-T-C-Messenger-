@@ -176,28 +176,44 @@ class MainActivity : Activity() {
 
     private fun compressPhoto(uri: Uri): String? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        } ?: return null
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
         var sample = 1
-        while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 640) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
-        val scale = minOf(256f / bitmap.width, 256f / bitmap.height, 1f)
-        val resized = Bitmap.createScaledBitmap(bitmap,
-            (bitmap.width * scale).toInt().coerceAtLeast(1),
-            (bitmap.height * scale).toInt().coerceAtLeast(1), true)
-        var result: String? = null
-        for (quality in listOf(60, 50, 40, 30, 20)) {
-            val output = ByteArrayOutputStream()
-            resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
-            if (output.size() <= 250_000) {
-                result = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
-                break
-            }
+        while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 512) {
+            sample *= 2
         }
-        if (resized !== bitmap) resized.recycle()
-        bitmap.recycle()
-        return result
+
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bitmap = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: return null
+
+        try {
+            val scale = minOf(160f / bitmap.width, 160f / bitmap.height, 1f)
+            val resized = Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
+            try {
+                for (quality in listOf(35, 25, 15, 10)) {
+                    val output = ByteArrayOutputStream()
+                    resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                    if (output.size() <= 100_000) {
+                        return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                    }
+                }
+                return null
+            } finally {
+                if (resized !== bitmap) resized.recycle()
+            }
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun showPhoto(view: ImageView, base64: String) {
