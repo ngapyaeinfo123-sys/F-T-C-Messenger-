@@ -9,6 +9,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
+import android.media.MediaRecorder
+import android.media.MediaPlayer
+import android.os.Build
+import android.content.pm.PackageManager
+import java.io.File
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -43,6 +48,13 @@ class ChatActivity : Activity() {
     private val bubbleDark = Color.rgb(38, 38, 42)
     private val pickPhoto = 2011
     private val pickVideo = 2012
+    private val requestRecordAudio = 2013
+    private val MAX_AUDIO_SIZE_BYTES = 10L * 1024L * 1024L
+    private var mediaRecorder: MediaRecorder? = null
+    private var recordingFile: File? = null
+    private var isRecordingVoice = false
+    private var audioPlayer: MediaPlayer? = null
+    private lateinit var voiceButton: TextView
     private val MAX_VIDEO_SIZE_BYTES = 30L * 1024L * 1024L
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
@@ -130,6 +142,13 @@ class ChatActivity : Activity() {
         }
         bottom.addView(attach, LinearLayout.LayoutParams(dp(42), dp(50)))
         bottom.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
+        voiceButton = TextView(this).apply {
+            text = "🎙"; textSize = 21f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); background = bubble(Color.rgb(70, 75, 88), 26f)
+            setOnClickListener { toggleVoiceRecording() }
+            contentDescription = "Record or send a voice message"
+        }
+        bottom.addView(voiceButton, LinearLayout.LayoutParams(dp(46), dp(50)).apply { setMargins(dp(6), 0, 0, 0) })
         bottom.addView(sendButton, LinearLayout.LayoutParams(dp(54), dp(50)).apply { setMargins(dp(8), 0, 0, 0) })
         root.addView(bottom)
         setContentView(root)
@@ -146,6 +165,106 @@ class ChatActivity : Activity() {
             if (actionId == EditorInfo.IME_ACTION_SEND) { sendMessage(); true } else false
         }
         sendButton.setOnClickListener { sendMessage() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == requestRecordAudio) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
+            else toast("Voice message အတွက် Microphone permission လိုအပ်ပါတယ်")
+        }
+    }
+
+    private fun toggleVoiceRecording() {
+        if (isRecordingVoice) stopVoiceRecordingAndSend()
+        else if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), requestRecordAudio)
+        } else startVoiceRecording()
+    }
+
+    private fun startVoiceRecording() {
+        try {
+            val file = File(cacheDir, "ftc_voice_${System.currentTimeMillis()}.m4a")
+            val recorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(64000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setMaxDuration(120000)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            recordingFile = file
+            mediaRecorder = recorder
+            isRecordingVoice = true
+            voiceButton.text = "■"
+            voiceButton.setTextColor(Color.RED)
+            toast("အသံသွင်းနေပါပြီ။ ရပ်ရန် ■ ကိုနှိပ်ပါ (အများဆုံး ၂ မိနစ်)")
+        } catch (error: Exception) {
+            mediaRecorder?.release(); mediaRecorder = null
+            recordingFile?.delete(); recordingFile = null
+            isRecordingVoice = false
+            voiceButton.text = "🎙"; voiceButton.setTextColor(Color.WHITE)
+            toast(error.message ?: "အသံသွင်းလို့မရပါ")
+        }
+    }
+
+    private fun stopVoiceRecordingAndSend() {
+        val file = recordingFile
+        try { mediaRecorder?.stop() } catch (_: Exception) { file?.delete() }
+        mediaRecorder?.release(); mediaRecorder = null
+        recordingFile = null
+        isRecordingVoice = false
+        voiceButton.text = "🎙"; voiceButton.setTextColor(Color.WHITE)
+        if (file == null || !file.exists() || file.length() < 1000L) {
+            file?.delete(); toast("အသံတိုလွန်းနေပါတယ်။ ထပ်သွင်းကြည့်ပါ"); return
+        }
+        if (file.length() > MAX_AUDIO_SIZE_BYTES) {
+            file.delete(); toast("Voice message က 10 MB ကျော်နေပါတယ်"); return
+        }
+        uploadVoiceMessage(file)
+    }
+
+    private fun uploadVoiceMessage(file: File) {
+        val uid = FirebaseManager.currentUid() ?: run { file.delete(); return }
+        toast("Voice message ပို့နေပါတယ်...")
+        val ref = FirebaseStorage.getInstance().reference
+            .child("chat_media/" + chatId + "/" + uid + "/voice_" + System.currentTimeMillis() + ".m4a")
+        val metadata = com.google.firebase.storage.StorageMetadata.Builder()
+            .setContentType("audio/mp4").build()
+        ref.putFile(Uri.fromFile(file), metadata).addOnSuccessListener {
+            ref.downloadUrl.addOnSuccessListener { downloadUri ->
+                val data = hashMapOf<String, Any>(
+                    "senderId" to uid, "text" to "Voice message", "messageType" to "audio",
+                    "audioUrl" to downloadUri.toString(), "createdAt" to FieldValue.serverTimestamp(),
+                    "seenBy" to listOf(uid)
+                )
+                FirebaseManager.db.collection("chats").document(chatId).collection("messages")
+                    .add(data).addOnSuccessListener {
+                        updateChatPreview("Voice message"); toast("Voice message ပို့ပြီးပါပြီ"); file.delete()
+                    }.addOnFailureListener { error ->
+                        ref.delete(); file.delete(); toast(error.message ?: "Voice message save failed")
+                    }
+            }.addOnFailureListener { error -> ref.delete(); file.delete(); toast(error.message ?: "Audio link failed") }
+        }.addOnFailureListener { error -> file.delete(); toast(error.message ?: "Voice upload failed. Storage Rules ကိုစစ်ပါ") }
+    }
+
+    private fun playVoiceMessage(url: String, button: TextView) {
+        try {
+            audioPlayer?.release(); audioPlayer = null
+            button.text = "…"
+            val player = MediaPlayer()
+            audioPlayer = player
+            player.setDataSource(url)
+            player.setOnPreparedListener { it.start(); button.text = "⏸" }
+            player.setOnCompletionListener { it.release(); if (audioPlayer === it) audioPlayer = null; button.text = "▶ Play voice" }
+            player.setOnErrorListener { mp, _, _ -> mp.release(); if (audioPlayer === mp) audioPlayer = null; button.text = "▶ Play voice"; toast("အသံဖိုင်ဖွင့်မရပါ"); true }
+            player.prepareAsync()
+        } catch (error: Exception) {
+            audioPlayer?.release(); audioPlayer = null; button.text = "▶ Play voice"
+            toast(error.message ?: "အသံဖိုင်ဖွင့်မရပါ")
+        }
     }
 
     override fun onStart() {
@@ -282,6 +401,14 @@ class ChatActivity : Activity() {
     }
 
     override fun onStop() {
+        if (isRecordingVoice) {
+            try { mediaRecorder?.stop() } catch (_: Exception) { }
+            mediaRecorder?.release(); mediaRecorder = null
+            recordingFile?.delete(); recordingFile = null
+            isRecordingVoice = false
+            if (::voiceButton.isInitialized) voiceButton.text = "🎙"
+        }
+        audioPlayer?.release(); audioPlayer = null
         messagesListener?.remove()
         messagesListener = null
         super.onStop()
@@ -367,6 +494,7 @@ class ChatActivity : Activity() {
                     })
                     val imageData = doc.getString("imageBase64")
                     val videoUrl = doc.getString("videoUrl")
+                    val audioUrl = doc.getString("audioUrl")
                     val deleted = doc.getBoolean("deleted") == true
                     if (deleted) {
                         row.addView(TextView(this).apply {
@@ -376,6 +504,14 @@ class ChatActivity : Activity() {
                             setPadding(14, 10, 14, 10)
                             background = bubble(bubbleDark, 20f)
                         }, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72).toInt(), -2))
+                    } else if (!audioUrl.isNullOrBlank()) {
+                        val play = TextView(this).apply {
+                            text = "▶ Play voice"; textSize = 15f; setTextColor(Color.WHITE)
+                            setPadding(dp(16), dp(12), dp(16), dp(12))
+                            background = bubble(if (mine) blue else bubbleDark, 20f)
+                            setOnClickListener { playVoiceMessage(audioUrl, this) }
+                        }
+                        row.addView(play, LinearLayout.LayoutParams(dp(190), -2))
                     } else if (!videoUrl.isNullOrBlank()) {
                         val video = VideoView(this).apply {
                             setVideoURI(Uri.parse(videoUrl))
@@ -492,15 +628,17 @@ class ChatActivity : Activity() {
                     .collection("messages").document(id)
                 messageRef.get().addOnSuccessListener { snapshot ->
                     val videoUrl = snapshot.getString("videoUrl")
+                    val audioUrl = snapshot.getString("audioUrl")
                     messageRef.update(mapOf(
                         "text" to "This message was deleted",
                         "deleted" to true,
                         "imageBase64" to FieldValue.delete(),
-                        "videoUrl" to FieldValue.delete()
+                        "videoUrl" to FieldValue.delete(),
+                        "audioUrl" to FieldValue.delete()
                     )).addOnSuccessListener {
-                        if (!videoUrl.isNullOrBlank()) {
+                        if (!videoUrl.isNullOrBlank() || !audioUrl.isNullOrBlank()) {
                             try {
-                                FirebaseStorage.getInstance().getReferenceFromUrl(videoUrl).delete()
+                                FirebaseStorage.getInstance().getReferenceFromUrl(videoUrl?.takeIf { it.isNotBlank() } ?: audioUrl!!).delete()
                                     .addOnFailureListener { toast("Message deleted; video cleanup may need retry") }
                             } catch (_: Exception) {
                                 toast("Message deleted; video cleanup could not start")
