@@ -91,7 +91,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && request.resource.data.keys().hasOnly([
             "senderId", "text", "createdAt", "seenBy", "replyTo", "replyText",
-            "messageType", "imageBase64", "videoUrl", "audioUrl"
+            "messageType", "imageBase64", "videoUrl", "audioUrl", "audioBase64"
           ])
           && (!("messageType" in request.resource.data)
             || request.resource.data.messageType in ["image", "video", "audio"])
@@ -104,15 +104,19 @@ service cloud.firestore {
           && (!("audioUrl" in request.resource.data)
             || (request.resource.data.audioUrl is string
               && request.resource.data.audioUrl.size() <= 2000))
+          && (!("audioBase64" in request.resource.data)
+            || (request.resource.data.audioBase64 is string
+              && request.resource.data.audioBase64.size() <= 610000))
           && (!("messageType" in request.resource.data)
             || request.resource.data.messageType != "video"
             || ("videoUrl" in request.resource.data))
           && (!("messageType" in request.resource.data)
             || request.resource.data.messageType != "audio"
-            || ("audioUrl" in request.resource.data));
+            || ("audioUrl" in request.resource.data)
+            || ("audioBase64" in request.resource.data));
         allow update: if isChatMember(chatId)
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(["seenBy", "reaction", "text", "deleted", "imageBase64", "videoUrl", "audioUrl"])
+            .hasOnly(["seenBy", "reaction", "text", "deleted", "imageBase64", "videoUrl", "audioUrl", "audioBase64"])
           && (
             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["seenBy"])
               || (resource.data.seenBy is list
@@ -128,7 +132,8 @@ service cloud.firestore {
                 && request.resource.data.text == "This message was deleted"
                 && !("imageBase64" in request.resource.data)
                 && !("videoUrl" in request.resource.data)
-                && !("audioUrl" in request.resource.data)))
+                && !("audioUrl" in request.resource.data)
+                && !("audioBase64" in request.resource.data)))
           );
         allow delete: if isChatMember(chatId) && resource.data.senderId == request.auth.uid;
       }
