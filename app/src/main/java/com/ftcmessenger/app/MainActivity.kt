@@ -383,16 +383,48 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(5), 0, dp(5), 0)
         }
-        val ownAvatar = TextView(this).apply {
-            text = "+"
+        val ownAvatar = FrameLayout(this).apply {
+            background = rounded(Color.rgb(55, 55, 55), 100f)
+            clipToOutline = true
+        }
+        val ownAvatarPhoto = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(Color.rgb(45, 65, 95), 100f)
+            clipToOutline = true
+        }
+        ownAvatar.addView(ownAvatarPhoto, FrameLayout.LayoutParams(-1, -1))
+        val ownAvatarInitial = TextView(this).apply {
+            text = "?"
             textSize = 34f
             gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(55, 55, 55), 100f)
         }
+        ownAvatar.addView(ownAvatarInitial, FrameLayout.LayoutParams(-1, -1))
+        db.collection("users").document(myUid()).get().addOnSuccessListener { me ->
+            val displayName = me.getString("name")?.trim().orEmpty()
+            ownAvatarInitial.text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            me.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let {
+                showPhoto(ownAvatarPhoto, it)
+                ownAvatarInitial.visibility = android.view.View.GONE
+            }
+        }
+        val addStoryBadge = TextView(this).apply {
+            text = "+"
+            textSize = 24f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(blue, 100f)
+            elevation = dp(4).toFloat()
+        }
+        ownAvatar.addView(addStoryBadge, FrameLayout.LayoutParams(dp(38), dp(38),
+            Gravity.BOTTOM or Gravity.END).apply {
+            setMargins(0, 0, dp(2), dp(2))
+        })
         createStory.addView(ownAvatar, LinearLayout.LayoutParams(dp(116), dp(116)))
         createStory.addView(TextView(this).apply {
-            text = "Your story"; textSize = 16f; setTextColor(Color.LTGRAY)
+            text = "Add to story"; textSize = 16f; setTextColor(Color.LTGRAY)
         })
         createStory.setOnClickListener {
             startActivityForResult(
