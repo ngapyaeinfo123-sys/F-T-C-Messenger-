@@ -4,7 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:label="FTC Messenger"
         android:icon="@drawable/ic_ftc_launcher"
         android:roundIcon="@drawable/ic_ftc_launcher"
@@ -12,11 +14,13 @@
 
         <activity
             android:name="com.ftcmessenger.app.ChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name="com.ftcmessenger.app.MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
