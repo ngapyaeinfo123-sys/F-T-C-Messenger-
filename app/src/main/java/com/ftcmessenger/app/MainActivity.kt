@@ -41,11 +41,11 @@ class MainActivity : Activity() {
     private fun setupScreen(title: String) {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 18)
+            setPadding(20, 20, 20, 20)
             setBackgroundColor(bg)
         }
         val heading = TextView(this).apply {
-            text = title; textSize = 23f; typeface = Typeface.DEFAULT_BOLD
+            text = title; textSize = 26f; typeface = Typeface.DEFAULT_BOLD
             setTextColor(blue); gravity = Gravity.CENTER; setPadding(5, 15, 5, 20)
         }
         root.addView(heading)
@@ -54,7 +54,7 @@ class MainActivity : Activity() {
 
     private fun addButton(text: String, action: () -> Unit) {
         val button = Button(this).apply {
-            this.text = text; textSize = 15f; setTextColor(Color.WHITE)
+            this.text = text; textSize = 17f; setTextColor(Color.WHITE)
             background = rounded(blue, 20f); setOnClickListener { action() }
         }
         root.addView(button, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 6, 0, 6) })
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
 
     private fun addText(text: String) {
         root.addView(TextView(this).apply {
-            this.text = text; textSize = 16f; setTextColor(Color.WHITE)
+            this.text = text; textSize = 18f; setTextColor(Color.WHITE)
             setPadding(8, 12, 8, 12)
         })
     }
@@ -129,13 +129,13 @@ class MainActivity : Activity() {
         }
         header.addView(TextView(this).apply {
             text = "FTC MESSENGER"
-            textSize = 27f
+            textSize = 30f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         val compose = TextView(this).apply {
             text = "✎"
-            textSize = 30f
+            textSize = 34f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(12, 0, 12, 0)
@@ -143,7 +143,7 @@ class MainActivity : Activity() {
         }
         header.addView(compose)
         val myProfile = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(42, 42)
+            layoutParams = LinearLayout.LayoutParams(52, 52)
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(blue, 50f); clipToOutline = true
             setOnClickListener { showProfile() }
@@ -156,14 +156,14 @@ class MainActivity : Activity() {
 
         val search = EditText(this).apply {
             hint = "⌕  Search"
-            textSize = 17f
+            textSize = 19f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setSingleLine(true)
             setPadding(18, 8, 18, 8)
             background = rounded(Color.rgb(48, 48, 48), 32f)
         }
-        root.addView(search, LinearLayout.LayoutParams(-1, 52).apply {
+        root.addView(search, LinearLayout.LayoutParams(-1, 60).apply {
             setMargins(18, 8, 18, 14)
         })
 
@@ -177,7 +177,7 @@ class MainActivity : Activity() {
 
         content.addView(TextView(this).apply {
             text = "Stories"
-            textSize = 18f
+            textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(18, 8, 8, 8)
@@ -203,9 +203,9 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(55, 55, 55), 100f)
         }
-        createStory.addView(ownAvatar, LinearLayout.LayoutParams(72, 72))
+        createStory.addView(ownAvatar, LinearLayout.LayoutParams(82, 82))
         createStory.addView(TextView(this).apply {
-            text = "Your story"; textSize = 12f; setTextColor(Color.LTGRAY)
+            text = "Your story"; textSize = 14f; setTextColor(Color.LTGRAY)
         })
         createStory.setOnClickListener {
             startActivityForResult(
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
 
         content.addView(TextView(this).apply {
             text = "Chats"
-            textSize = 20f
+            textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(18, 12, 8, 8)
@@ -311,7 +311,7 @@ class MainActivity : Activity() {
         fun navItem(label: String, action: () -> Unit) {
             nav.addView(TextView(this).apply {
                 text = label
-                textSize = 13f
+                textSize = 15f
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
                 setPadding(4, 10, 4, 10)
@@ -335,7 +335,7 @@ class MainActivity : Activity() {
             setOnClickListener { action() }
         }
         val avatar = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(58, 58)
+            layoutParams = LinearLayout.LayoutParams(68, 68)
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(Color.rgb(65, 65, 65), 100f)
             clipToOutline = true
@@ -347,10 +347,10 @@ class MainActivity : Activity() {
             setPadding(14, 0, 0, 0)
         }
         labels.addView(TextView(this).apply {
-            text = name; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            text = name; textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
         })
         labels.addView(TextView(this).apply {
-            text = preview; textSize = 14f; setTextColor(Color.LTGRAY)
+            text = preview; textSize = 16f; setTextColor(Color.LTGRAY)
         })
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         parent.addView(row)
