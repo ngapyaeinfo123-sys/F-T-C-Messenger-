@@ -86,13 +86,19 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && request.resource.data.keys().hasOnly([
             "senderId", "text", "createdAt", "seenBy", "replyTo", "replyText",
-            "messageType", "imageBase64"
+            "messageType", "imageBase64", "videoUrl"
           ])
           && (!("messageType" in request.resource.data)
-            || request.resource.data.messageType == "image")
+            || request.resource.data.messageType in ["image", "video"])
           && (!("imageBase64" in request.resource.data)
             || (request.resource.data.imageBase64 is string
-              && request.resource.data.imageBase64.size() <= 760000));
+              && request.resource.data.imageBase64.size() <= 760000))
+          && (!("videoUrl" in request.resource.data)
+            || (request.resource.data.videoUrl is string
+              && request.resource.data.videoUrl.size() <= 2000))
+          && (!("messageType" in request.resource.data)
+            || request.resource.data.messageType != "video"
+            || ("videoUrl" in request.resource.data));
         allow update: if isChatMember(chatId)
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(["seenBy", "reaction", "text", "deleted"])
