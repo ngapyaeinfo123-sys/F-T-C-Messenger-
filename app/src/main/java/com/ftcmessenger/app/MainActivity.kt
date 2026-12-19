@@ -142,6 +142,11 @@ class MainActivity : Activity() {
             setOnClickListener { showFindFriends() }
         }
         header.addView(compose)
+        val myProfile = TextView(this).apply {
+            text = "●"; textSize = 26f; setTextColor(blue); gravity = Gravity.CENTER
+            setPadding(10, 0, 4, 0); setOnClickListener { showProfile() }
+        }
+        header.addView(myProfile)
         root.addView(header)
 
         val search = EditText(this).apply {
@@ -311,14 +316,14 @@ class MainActivity : Activity() {
             setPadding(16, 10, 16, 10)
             setOnClickListener { action() }
         }
-        val avatar = TextView(this).apply {
-            text = name.take(1).uppercase()
-            textSize = 24f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+        val avatar = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(58, 58)
+            scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(Color.rgb(65, 65, 65), 100f)
+            clipToOutline = true
         }
-        row.addView(avatar, LinearLayout.LayoutParams(58, 58))
+        if (!photo.isNullOrBlank()) showPhoto(avatar, photo)
+        row.addView(avatar)
         val labels = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(14, 0, 0, 0)
@@ -339,8 +344,19 @@ class MainActivity : Activity() {
         addButton("FIND FRIENDS") { showFindFriends() }
         addButton("CREATE GROUP CHAT") { showCreateGroup() }
         addButton("MY GROUP CHATS") { showGroupChats() }
+        addButton("SETTINGS & PRIVACY") { showSettings() }
         addButton("LOG OUT") { auth.signOut(); showLogin() }
         addButton("BACK TO CHATS") { showHome() }
+    }
+
+    private fun showSettings() {
+        setupScreen("SETTINGS & PRIVACY")
+        addText("Account")
+        addButton("MY PROFILE") { showProfile() }
+        addText("Privacy and safety")
+        addText("Blocked-user controls are not available yet in this version.")
+        addText("FTC Messenger · Version 1.0")
+        addButton("BACK") { showMenu() }
     }
 
     private fun showProfile() {
