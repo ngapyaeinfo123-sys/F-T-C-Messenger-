@@ -84,7 +84,47 @@ class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     private fun showLogin() {
-        setupScreen("FTC MESSENGER")
+        // Center the complete sign-in form and place the FTC app mark behind it.
+        val screen = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(4, 10, 22))
+        }
+
+        val watermark = ImageView(this).apply {
+            setImageResource(com.ftcmessenger.app.R.drawable.ic_ftc_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            alpha = 0.16f
+            contentDescription = null
+        }
+        screen.addView(watermark, FrameLayout.LayoutParams(dp(280), dp(280), Gravity.CENTER))
+
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+            background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+        }
+
+        val brand = TextView(this).apply {
+            text = "FTC MESSENGER"
+            textSize = 29f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.08f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setShadowLayer(12f, 0f, 0f, Color.rgb(0, 95, 220))
+            setPadding(0, 0, 0, dp(8))
+        }
+        root.addView(brand, LinearLayout.LayoutParams(-1, -2))
+
+        val tagline = TextView(this).apply {
+            text = "Connect • Chat • Share"
+            textSize = 14f
+            setTextColor(Color.rgb(170, 195, 225))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(22))
+        }
+        root.addView(tagline, LinearLayout.LayoutParams(-1, -2))
+
         val email = addInput("Email")
         val password = addInput("Password").apply { inputType = 129 }
 
@@ -116,6 +156,9 @@ class MainActivity : Activity() {
                 .addOnSuccessListener { toast("Password reset link ကို Email ပို့ပြီးပါပြီ") }
                 .addOnFailureListener { toast(it.message ?: "Password reset email မပို့နိုင်ပါ") }
         }
+
+        screen.addView(root, FrameLayout.LayoutParams(-1, -1))
+        setContentView(screen)
     }
 
     private fun saveUserProfile() {
