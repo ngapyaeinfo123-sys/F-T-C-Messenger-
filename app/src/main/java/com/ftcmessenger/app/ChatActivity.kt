@@ -18,6 +18,8 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.storage.FirebaseStorage
 import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class ChatActivity : Activity() {
     private lateinit var chatId: String
@@ -310,10 +312,20 @@ class ChatActivity : Activity() {
                     }
                     val reaction = doc.getString("reaction")
                     val status = if (mine && seenBy.size > 1) "Seen" else if (mine) "Sent" else ""
+                    val createdAt = doc.getTimestamp("createdAt")?.toDate()
+                    val timeLabel = createdAt?.let {
+                        SimpleDateFormat("h:mm a", Locale.getDefault()).format(it)
+                    } ?: ""
+                    val metaText = listOfNotNull(
+                        reaction,
+                        timeLabel.takeIf { it.isNotEmpty() },
+                        status.takeIf { it.isNotEmpty() }
+                    ).joinToString("  ")
                     val meta = TextView(this).apply {
-                        this.text = listOfNotNull(reaction, status.takeIf { it.isNotEmpty() }).joinToString("  ")
+                        this.text = metaText
                         textSize = 11f; setTextColor(Color.LTGRAY)
                         gravity = if (mine) Gravity.END else Gravity.START
+                        setPadding(8, 2, 8, 2)
                     }
                     if (meta.text.isNotEmpty()) row.addView(meta)
                     messageList.addView(row)
