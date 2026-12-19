@@ -689,11 +689,27 @@ class MainActivity : Activity() {
         val requestId = "${uid}_${friendUid}"
         val data = mapOf("fromUid" to uid, "toUid" to friendUid, "status" to "pending",
             "createdAt" to FieldValue.serverTimestamp())
-        db.collection("friendRequests").document(requestId).get().addOnSuccessListener { existing ->
-            if (existing.exists()) toast("Request already exists") else
-                db.collection("friendRequests").document(requestId).set(data)
+        val requestRef = db.collection("friendRequests").document(requestId)
+        requestRef.get().addOnSuccessListener { existing ->
+            if (!existing.exists()) {
+                requestRef.set(data)
                     .addOnSuccessListener { toast("Friend request sent") }
                     .addOnFailureListener { toast(it.message ?: "Request failed") }
+            } else {
+                when (existing.getString("status")) {
+                    "rejected" -> {
+                        // The original sender may retry after the recipient rejected
+                        // the previous request. Rules allow the sender to delete it.
+                        requestRef.delete().addOnSuccessListener {
+                            requestRef.set(data)
+                                .addOnSuccessListener { toast("Friend request sent again") }
+                                .addOnFailureListener { toast(it.message ?: "Request failed") }
+                        }.addOnFailureListener { toast(it.message ?: "Could not retry request") }
+                    }
+                    "accepted" -> toast("You are already friends")
+                    else -> toast("Friend request already pending")
+                }
+            }
         }.addOnFailureListener { toast(it.message ?: "Request failed") }
     }
 
