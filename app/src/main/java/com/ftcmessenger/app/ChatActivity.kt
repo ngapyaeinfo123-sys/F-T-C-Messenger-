@@ -34,6 +34,7 @@ class ChatActivity : Activity() {
     private val bubbleDark = Color.rgb(38, 38, 42)
     private val pickPhoto = 2011
     private val pickVideo = 2012
+    private val MAX_VIDEO_SIZE_BYTES = 30L * 1024L * 1024L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -175,6 +176,21 @@ class ChatActivity : Activity() {
         val uid = FirebaseManager.currentUid() ?: return
         val mime = contentResolver.getType(uri) ?: "video/mp4"
         if (!mime.startsWith("video/")) { toast("Video file မဟုတ်ပါ"); return }
+
+        val videoSize = try {
+            contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        } catch (_: Exception) {
+            -1L
+        }
+        if (videoSize < 0L) {
+            toast("Video အရွယ်အစားကို မစစ်ဆေးနိုင်ပါ။ အခြားဖိုင်ရွေးပါ။")
+            return
+        }
+        if (videoSize > MAX_VIDEO_SIZE_BYTES) {
+            toast("Video က 30 MB ထက်ကြီးနေပါတယ်။ 30 MB အောက်ဖိုင်ရွေးပါ။")
+            return
+        }
+
         toast("Video ပို့နေပါတယ်...")
         val ref = FirebaseStorage.getInstance().reference
             .child("chat_media/" + chatId + "/" + uid + "/" + System.currentTimeMillis())
