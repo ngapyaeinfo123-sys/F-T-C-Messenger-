@@ -262,6 +262,15 @@ class ChatActivity : Activity() {
                 if (error != null) { toast(error.message ?: "Message load failed"); return@addSnapshotListener }
                 val uid = FirebaseManager.currentUid() ?: return@addSnapshotListener
                 messageList.removeAllViews()
+                if (snapshot == null || snapshot.isEmpty) {
+                    messageList.addView(TextView(this).apply {
+                        text = "No messages yet. Say hello!"
+                        textSize = 15f
+                        setTextColor(Color.LTGRAY)
+                        gravity = Gravity.CENTER
+                        setPadding(20, 24, 20, 24)
+                    }, LinearLayout.LayoutParams(-1, -2))
+                }
                 snapshot?.documents?.forEach { doc ->
                     val sender = doc.getString("senderId") ?: ""
                     val text = doc.getString("text") ?: ""
@@ -300,6 +309,10 @@ class ChatActivity : Activity() {
                             controller.setAnchorView(this)
                             setMediaController(controller)
                             setOnPreparedListener { player -> player.isLooping = false }
+                            setOnErrorListener { _, _, _ ->
+                                toast("Video could not be played")
+                                true
+                            }
                         }
                         row.addView(video, LinearLayout.LayoutParams(
                             (resources.displayMetrics.widthPixels * 0.72).toInt(), 220))
