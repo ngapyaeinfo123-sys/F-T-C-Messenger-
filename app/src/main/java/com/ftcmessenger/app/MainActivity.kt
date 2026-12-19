@@ -197,6 +197,28 @@ class MainActivity : Activity() {
             "Password",
             android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
+        var passwordVisible = false
+        val passwordToggle = TextView(this).apply {
+            text = "Show password"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(80, 180, 255))
+            gravity = Gravity.END
+            setPadding(0, 0, dp(4), dp(12))
+            contentDescription = "Show or hide password"
+            setOnClickListener {
+                passwordVisible = !passwordVisible
+                val cursor = password.selectionStart.coerceAtLeast(0)
+                password.transformationMethod = if (passwordVisible) {
+                    null
+                } else {
+                    android.text.method.PasswordTransformationMethod.get()
+                }
+                password.setSelection(cursor.coerceAtMost(password.text.length))
+                text = if (passwordVisible) "Hide password" else "Show password"
+            }
+        }
+        card.addView(passwordToggle, LinearLayout.LayoutParams(-1, -2))
 
         val forgot = TextView(this).apply {
             text = "Forgot Password?"
