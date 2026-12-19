@@ -261,6 +261,29 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         content.addView(chatList)
+        val noSearchResults = TextView(this).apply {
+            text = "No chats match your search."
+            textSize = 15f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(22), dp(20), dp(22))
+            visibility = android.view.View.GONE
+        }
+        content.addView(noSearchResults)
+
+        fun filterChatRows() {
+            val query = search.text.toString().trim().lowercase()
+            var visibleRows = 0
+            for (i in 0 until chatList.childCount) {
+                val row = chatList.getChildAt(i)
+                val label = row.tag?.toString()?.lowercase() ?: ""
+                val matches = query.isEmpty() || label.contains(query)
+                row.visibility = if (matches) android.view.View.VISIBLE else android.view.View.GONE
+                if (matches && row.tag != null) visibleRows++
+            }
+            noSearchResults.visibility = if (query.isNotEmpty() && visibleRows == 0)
+                android.view.View.VISIBLE else android.view.View.GONE
+        }
         db.collection("chats").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
                 val chats = result.documents.sortedByDescending {
@@ -281,12 +304,14 @@ class MainActivity : Activity() {
                         addChatRow(chatList, title, chat.getString("lastMessage") ?: "Group conversation", null) {
                             launchChat(chat.id, title)
                         }
+                        filterChatRows()
                     } else if (otherUid != null) {
                         db.collection("users").document(otherUid).get().addOnSuccessListener { user ->
                             val name = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
                             addChatRow(chatList, name, chat.getString("lastMessage") ?: "Tap to open conversation", user.getString("photoBase64")) {
                                 launchChat(chat.id, name)
                             }
+                            filterChatRows()
                         }
                     }
                 }
@@ -294,12 +319,7 @@ class MainActivity : Activity() {
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val query = s?.toString()?.trim()?.lowercase() ?: ""
-                for (i in 0 until chatList.childCount) {
-                    val row = chatList.getChildAt(i)
-                    val label = row.tag?.toString()?.lowercase() ?: ""
-                    row.visibility = if (query.isEmpty() || label.contains(query)) android.view.View.VISIBLE else android.view.View.GONE
-                }
+                filterChatRows()
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
