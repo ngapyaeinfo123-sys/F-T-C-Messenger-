@@ -140,12 +140,12 @@ class ChatActivity : Activity() {
                     val reply = doc.getString("replyText")
                     if (!reply.isNullOrBlank()) {
                         row.addView(TextView(this).apply {
-                            text = "↪ $reply"; textSize = 12f; setTextColor(Color.LTGRAY)
+                            this.text = "↪ $reply"; textSize = 12f; setTextColor(Color.LTGRAY)
                             setPadding(10, 2, 10, 2)
                         })
                     }
                     val body = TextView(this).apply {
-                        text = text
+                        this.text = text
                         textSize = 16f; setTextColor(Color.WHITE)
                         setPadding(14, 10, 14, 10)
                         background = bubble(if (mine) blue else bubbleDark, 20f)
