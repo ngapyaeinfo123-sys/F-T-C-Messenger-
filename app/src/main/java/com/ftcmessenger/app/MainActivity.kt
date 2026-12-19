@@ -570,14 +570,30 @@ class MainActivity : Activity() {
             tag = "$name $preview"
             setOnClickListener { action() }
         }
-        val avatar = ImageView(this).apply {
+        val avatarWrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(68), dp(68))
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(Color.rgb(65, 65, 65), 100f)
+            background = rounded(Color.rgb(35, 75, 135), 100f)
             clipToOutline = true
         }
-        if (!photo.isNullOrBlank()) showPhoto(avatar, photo)
-        row.addView(avatar)
+        val avatar = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(Color.rgb(45, 65, 95), 100f)
+            clipToOutline = true
+        }
+        avatarWrap.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+        val initials = TextView(this).apply {
+            text = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            textSize = 27f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        avatarWrap.addView(initials, FrameLayout.LayoutParams(-1, -1))
+        if (!photo.isNullOrBlank()) {
+            showPhoto(avatar, photo)
+            initials.visibility = android.view.View.GONE
+        }
+        row.addView(avatarWrap)
         val labels = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), 0, 0, 0)
