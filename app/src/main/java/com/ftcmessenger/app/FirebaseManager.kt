@@ -9,12 +9,13 @@ object FirebaseManager {
     val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 
     fun currentUid(): String? = auth.currentUser?.uid
-
     fun makeFtcId(uid: String): String = "FTC" + uid.take(8).uppercase()
 
     fun sendMessage(
         chatId: String,
         message: String,
+        replyTo: String? = null,
+        replyText: String? = null,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -23,15 +24,15 @@ object FirebaseManager {
             onError("Please login first")
             return
         }
-
         val data = hashMapOf<String, Any>(
             "senderId" to uid,
             "text" to message,
-            "createdAt" to FieldValue.serverTimestamp()
+            "createdAt" to FieldValue.serverTimestamp(),
+            "seenBy" to listOf(uid)
         )
-
-        db.collection("chats").document(chatId)
-            .collection("messages").add(data)
+        if (!replyTo.isNullOrBlank()) data["replyTo"] = replyTo
+        if (!replyText.isNullOrBlank()) data["replyText"] = replyText.take(300)
+        db.collection("chats").document(chatId).collection("messages").add(data)
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { onError(it.message ?: "Message failed") }
     }
