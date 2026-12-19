@@ -385,6 +385,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(10), dp(16), dp(10))
+            minimumHeight = dp(88)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Open chat with $name. $preview"
             tag = "$name $preview"
             setOnClickListener { action() }
         }
@@ -401,10 +405,19 @@ class MainActivity : Activity() {
             setPadding(dp(14), 0, 0, 0)
         }
         labels.addView(TextView(this).apply {
-            text = name; textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            text = name
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
         labels.addView(TextView(this).apply {
-            text = preview; textSize = 16f; setTextColor(Color.LTGRAY)
+            text = preview
+            textSize = 16f
+            setTextColor(Color.LTGRAY)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         parent.addView(row)
