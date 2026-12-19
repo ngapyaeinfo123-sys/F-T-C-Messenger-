@@ -3,6 +3,8 @@ package com.ftcmessenger.app
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -345,9 +347,11 @@ class ChatActivity : Activity() {
     }
 
     private fun showMessageActions(id: String, text: String, mine: Boolean) {
-        val actions = if (mine) arrayOf("Reply", "React 👍", "React ❤️", "Delete for everyone")
-            else arrayOf("Reply", "React 👍", "React ❤️")
-        AlertDialog.Builder(this).setItems(actions) { _, which ->
+        val actions = mutableListOf("Reply", "React 👍", "React ❤️")
+        if (text.isNotBlank() && text != "Photo" && text != "Video" &&
+            text != "This message was deleted") actions.add("Copy text")
+        if (mine) actions.add("Delete for everyone")
+        AlertDialog.Builder(this).setItems(actions.toTypedArray()) { _, which ->
             when (actions[which]) {
                 "Reply" -> {
                     replyId = id; replyBody = text
@@ -357,6 +361,11 @@ class ChatActivity : Activity() {
                 }
                 "React 👍" -> setReaction(id, "👍")
                 "React ❤️" -> setReaction(id, "❤️")
+                "Copy text" -> {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("FTC Messenger message", text))
+                    toast("Message copied")
+                }
                 "Delete for everyone" -> deleteMessage(id)
             }
         }.show()
