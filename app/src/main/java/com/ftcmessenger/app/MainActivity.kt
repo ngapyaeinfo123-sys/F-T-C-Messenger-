@@ -142,9 +142,14 @@ class MainActivity : Activity() {
             setOnClickListener { showFindFriends() }
         }
         header.addView(compose)
-        val myProfile = TextView(this).apply {
-            text = "●"; textSize = 26f; setTextColor(blue); gravity = Gravity.CENTER
-            setPadding(10, 0, 4, 0); setOnClickListener { showProfile() }
+        val myProfile = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(42, 42)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(blue, 50f); clipToOutline = true
+            setOnClickListener { showProfile() }
+        }
+        db.collection("users").document(myUid()).get().addOnSuccessListener { me ->
+            me.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let { showPhoto(myProfile, it) }
         }
         header.addView(myProfile)
         root.addView(header)
@@ -284,6 +289,18 @@ class MainActivity : Activity() {
                     }
                 }
             }.addOnFailureListener { toast(it.message ?: "Could not load chats") }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim()?.lowercase() ?: ""
+                for (i in 0 until chatList.childCount) {
+                    val row = chatList.getChildAt(i)
+                    val label = row.tag?.toString()?.lowercase() ?: ""
+                    row.visibility = if (query.isEmpty() || label.contains(query)) android.view.View.VISIBLE else android.view.View.GONE
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
