@@ -643,21 +643,60 @@ class MainActivity : Activity() {
 
     private fun showRequests() {
         setupScreen("FRIEND REQUESTS")
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(list)
+        addText("People who want to connect with you")
         db.collection("friendRequests").whereEqualTo("toUid", myUid())
             .whereEqualTo("status", "pending").get().addOnSuccessListener { result ->
-                if (result.isEmpty) addText("No pending requests")
+                if (result.isEmpty) {
+                    list.addView(TextView(this).apply {
+                        text = "No pending requests"
+                        textSize = 15f; setTextColor(Color.LTGRAY)
+                        setPadding(dp(12), dp(18), dp(12), dp(18))
+                    })
+                }
                 result.documents.forEach { doc ->
                     val fromUid = doc.getString("fromUid") ?: return@forEach
                     db.collection("users").document(fromUid).get().addOnSuccessListener { user ->
                         val ftcId = user.getString("ftcId") ?: "Unknown"
-                        addText(user.getString("name") ?: ftcId)
-                        addButton("ACCEPT $ftcId") { acceptRequest(doc.id, fromUid) }
-                        addButton("REJECT $ftcId") {
-                            doc.reference.update("status", "rejected").addOnSuccessListener {
-                                toast("Request rejected"); showRequests()
-                            }.addOnFailureListener { toast(it.message ?: "Reject failed") }
+                        val name = user.getString("name") ?: ftcId
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(14), dp(12), dp(14), dp(12))
+                            background = rounded(Color.rgb(38, 38, 38), 14f)
                         }
-                    }
+                        card.addView(TextView(this).apply {
+                            text = "$name\n$ftcId"
+                            textSize = 16f; setTextColor(Color.WHITE)
+                        })
+                        val actions = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                        }
+                        val accept = TextView(this).apply {
+                            text = "ACCEPT"; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                            setPadding(dp(16), dp(10), dp(16), dp(10))
+                            background = rounded(blue, 22f)
+                            setOnClickListener { acceptRequest(doc.id, fromUid) }
+                        }
+                        val reject = TextView(this).apply {
+                            text = "REJECT"; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
+                            setPadding(dp(16), dp(10), dp(16), dp(10))
+                            setOnClickListener {
+                                doc.reference.update("status", "rejected").addOnSuccessListener {
+                                    toast("Request rejected"); showRequests()
+                                }.addOnFailureListener { toast(it.message ?: "Reject failed") }
+                            }
+                        }
+                        actions.addView(accept)
+                        actions.addView(reject, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
+                        card.addView(actions)
+                        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                            setMargins(dp(8), dp(6), dp(8), dp(6))
+                        })
+                    }.addOnFailureListener { toast(it.message ?: "Could not load user") }
                 }
             }.addOnFailureListener { toast(it.message ?: "Could not load requests") }
         addButton("BACK") { showHome() }
@@ -678,31 +717,53 @@ class MainActivity : Activity() {
 
     private fun showFriends() {
         setupScreen("MY FRIENDS")
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(list)
         db.collection("friendships").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
-                if (result.isEmpty) addText("No friends yet")
+                if (result.isEmpty) {
+                    list.addView(TextView(this).apply {
+                        text = "No friends yet. Find people using their FTC ID."
+                        textSize = 15f; setTextColor(Color.LTGRAY)
+                        setPadding(dp(12), dp(18), dp(12), dp(18))
+                    })
+                }
                 result.documents.forEach { doc ->
                     val members = doc.get("members") as? List<*>
                     val friendUid = members?.filterIsInstance<String>()?.firstOrNull { it != myUid() } ?: return@forEach
                     db.collection("users").document(friendUid).get().addOnSuccessListener { user ->
                         val id = user.getString("ftcId") ?: "Friend"
                         val name = user.getString("name") ?: id
-                        val row = LinearLayout(this).apply {
-                            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                            setPadding(4, 8, 4, 8)
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(12), dp(10), dp(12), dp(10))
+                            background = rounded(Color.rgb(38, 38, 38), 14f)
                         }
                         val image = ImageView(this).apply {
-                            layoutParams = LinearLayout.LayoutParams(60, 60)
-                            setBackground(rounded(Color.LTGRAY, 30f)); scaleType = ImageView.ScaleType.CENTER_CROP
+                            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+                            setBackground(rounded(Color.LTGRAY, 28f))
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            clipToOutline = true
                         }
                         user.getString("photoBase64")?.takeIf { it.isNotEmpty() }?.let { showPhoto(image, it) }
-                        row.addView(image)
-                        row.addView(TextView(this).apply {
-                            text = "$name\n$id"; textSize = 15f; setTextColor(Color.DKGRAY); setPadding(12, 5, 5, 5)
+                        card.addView(image)
+                        card.addView(TextView(this).apply {
+                            text = "$name\n$id"; textSize = 15f
+                            setTextColor(Color.WHITE); setPadding(dp(12), 0, dp(8), 0)
                         }, LinearLayout.LayoutParams(0, -2, 1f))
-                        root.addView(row)
-                        addButton("OPEN CHAT") { openDirectChat(friendUid) }
-                    }
+                        val open = TextView(this).apply {
+                            text = "CHAT"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                            setPadding(dp(14), dp(10), dp(14), dp(10))
+                            background = rounded(blue, 22f)
+                            setOnClickListener { openDirectChat(friendUid) }
+                        }
+                        card.addView(open)
+                        list.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                            setMargins(dp(8), dp(6), dp(8), dp(6))
+                        })
+                    }.addOnFailureListener { toast(it.message ?: "Could not load friend") }
                 }
             }.addOnFailureListener { toast(it.message ?: "Could not load friends") }
         addButton("BACK") { showHome() }
