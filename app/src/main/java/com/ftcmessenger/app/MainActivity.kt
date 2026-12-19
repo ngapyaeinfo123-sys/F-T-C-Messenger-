@@ -232,6 +232,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
+        storyLoading.isClickable = true
+        storyLoading.isFocusable = true
+        storyLoading.setOnClickListener { showHome() }
         stories.addView(storyLoading, LinearLayout.LayoutParams(-2, dp(108)))
 
         db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
@@ -278,7 +281,10 @@ class MainActivity : Activity() {
                     }
                 }
             }.addOnFailureListener {
-                storyLoading.text = "Stories unavailable"
+                storyLoading.text = "Stories unavailable · Tap to retry"
+                storyLoading.isClickable = true
+                storyLoading.isFocusable = true
+                storyLoading.setOnClickListener { showHome() }
                 toast(it.message ?: "Could not load stories")
             }
 
@@ -357,7 +363,10 @@ class MainActivity : Activity() {
                     }
                 }
             }.addOnFailureListener {
-                chatLoading.text = "Could not load chats. Check your connection and try again."
+                chatLoading.text = "Could not load chats · Tap to retry"
+                chatLoading.isClickable = true
+                chatLoading.isFocusable = true
+                chatLoading.setOnClickListener { showHome() }
                 toast(it.message ?: "Could not load chats")
             }
         search.addTextChangedListener(object : android.text.TextWatcher {
