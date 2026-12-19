@@ -654,11 +654,19 @@ class MainActivity : Activity() {
 
     private fun showRequests() {
         setupScreen("FRIEND REQUESTS")
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(list)
         addText("People who want to connect with you")
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(list) }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val loading = TextView(this).apply {
+            text = "Loading requests..."
+            textSize = 14f; setTextColor(secondary)
+            setPadding(dp(12), dp(18), dp(12), dp(18))
+        }
+        list.addView(loading)
         db.collection("friendRequests").whereEqualTo("toUid", myUid())
             .whereEqualTo("status", "pending").get().addOnSuccessListener { result ->
+                list.removeAllViews()
                 if (result.isEmpty) {
                     list.addView(TextView(this).apply {
                         text = "No pending requests"
@@ -729,9 +737,17 @@ class MainActivity : Activity() {
     private fun showFriends() {
         setupScreen("MY FRIENDS")
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(list)
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(list) }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val loading = TextView(this).apply {
+            text = "Loading friends..."
+            textSize = 14f; setTextColor(secondary)
+            setPadding(dp(12), dp(18), dp(12), dp(18))
+        }
+        list.addView(loading)
         db.collection("friendships").whereArrayContains("members", myUid()).get()
             .addOnSuccessListener { result ->
+                list.removeAllViews()
                 if (result.isEmpty) {
                     list.addView(TextView(this).apply {
                         text = "No friends yet. Find people using their FTC ID."
