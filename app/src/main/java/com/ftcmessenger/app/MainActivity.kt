@@ -228,14 +228,25 @@ class MainActivity : Activity() {
 
         db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
             .addOnSuccessListener { result ->
-                result.documents.forEach { storyDoc ->
+                // Show one latest active story per person instead of repeating a circle
+                // when the same person has posted more than one story.
+                val latestStories = result.documents
+                    .filter { !it.getString("ownerUid").isNullOrBlank() }
+                    .groupBy { it.getString("ownerUid")!! }
+                    .values
+                    .mapNotNull { ownerStories ->
+                        ownerStories.maxByOrNull { it.getTimestamp("createdAt")?.seconds ?: 0L }
+                    }
+                    .sortedByDescending { it.getTimestamp("createdAt")?.seconds ?: 0L }
+
+                latestStories.forEach { storyDoc ->
                     val ownerUid = storyDoc.getString("ownerUid") ?: return@forEach
                     db.collection("users").document(ownerUid).get().addOnSuccessListener { user ->
                         val name = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
                         val story = LinearLayout(this).apply {
                             orientation = LinearLayout.VERTICAL
                             gravity = Gravity.CENTER
-                            setPadding(7, 0, 7, 0)
+                            setPadding(dp(7), 0, dp(7), 0)
                         }
                         val avatar = ImageView(this).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -257,7 +268,7 @@ class MainActivity : Activity() {
                         stories.addView(story)
                     }
                 }
-            }
+            }.addOnFailureListener { toast(it.message ?: "Could not load stories") }
 
         content.addView(TextView(this).apply {
             text = "Chats"
