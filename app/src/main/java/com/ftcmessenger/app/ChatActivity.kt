@@ -309,7 +309,7 @@ class ChatActivity : Activity() {
                         if (dayKey != lastDayKey) {
                             val dayLabel = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(createdAt)
                             messageList.addView(TextView(this).apply {
-                                text = dayLabel
+                                this.text = dayLabel
                                 textSize = 12f
                                 setTextColor(Color.LTGRAY)
                                 gravity = Gravity.CENTER
