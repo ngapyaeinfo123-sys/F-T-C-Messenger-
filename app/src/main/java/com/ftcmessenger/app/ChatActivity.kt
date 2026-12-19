@@ -25,7 +25,6 @@ import android.widget.*
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.storage.FirebaseStorage
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -49,7 +48,7 @@ class ChatActivity : Activity() {
     private val pickPhoto = 2011
     private val pickVideo = 2012
     private val requestRecordAudio = 2013
-    private val MAX_AUDIO_SIZE_BYTES = 10L * 1024L * 1024L
+    private val MAX_AUDIO_SIZE_BYTES = 450L * 1024L
     private var mediaRecorder: MediaRecorder? = null
     private var recordingFile: File? = null
     private var isRecordingVoice = false
@@ -191,7 +190,7 @@ class ChatActivity : Activity() {
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             recorder.setAudioEncodingBitRate(64000)
             recorder.setAudioSamplingRate(44100)
-            recorder.setMaxDuration(120000)
+            recorder.setMaxDuration(50000)
             recorder.setOnInfoListener { _, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED && isRecordingVoice) {
                     stopVoiceRecordingAndSend()
@@ -205,7 +204,7 @@ class ChatActivity : Activity() {
             isRecordingVoice = true
             voiceButton.text = "■"
             voiceButton.setTextColor(Color.RED)
-            toast("အသံသွင်းနေပါပြီ။ ရပ်ရန် ■ ကိုနှိပ်ပါ (အများဆုံး ၂ မိနစ်)")
+            toast("အသံသွင်းနေပါပြီ။ ရပ်ရန် ■ ကိုနှိပ်ပါ (အများဆုံး ၅၀ စက္ကန့်)")
         } catch (error: Exception) {
             mediaRecorder?.release(); mediaRecorder = null
             recordingFile?.delete(); recordingFile = null
@@ -226,33 +225,81 @@ class ChatActivity : Activity() {
             file?.delete(); toast("အသံတိုလွန်းနေပါတယ်။ ထပ်သွင်းကြည့်ပါ"); return
         }
         if (file.length() > MAX_AUDIO_SIZE_BYTES) {
-            file.delete(); toast("Voice message က 10 MB ကျော်နေပါတယ်"); return
+            file.delete(); toast("Voice message က 450 KB ကျော်နေပါတယ်။ ပိုတိုအောင် အသံသွင်းပါ"); return
         }
         uploadVoiceMessage(file)
     }
 
     private fun uploadVoiceMessage(file: File) {
         val uid = FirebaseManager.currentUid() ?: run { file.delete(); return }
-        toast("Voice message ပို့နေပါတယ်...")
-        val ref = FirebaseStorage.getInstance().reference
-            .child("chat_media/" + chatId + "/" + uid + "/voice_" + System.currentTimeMillis() + ".m4a")
-        val metadata = com.google.firebase.storage.StorageMetadata.Builder()
-            .setContentType("audio/mp4").build()
-        ref.putFile(Uri.fromFile(file), metadata).addOnSuccessListener {
-            ref.downloadUrl.addOnSuccessListener { downloadUri ->
-                val data = hashMapOf<String, Any>(
-                    "senderId" to uid, "text" to "Voice message", "messageType" to "audio",
-                    "audioUrl" to downloadUri.toString(), "createdAt" to FieldValue.serverTimestamp(),
-                    "seenBy" to listOf(uid)
-                )
-                FirebaseManager.db.collection("chats").document(chatId).collection("messages")
-                    .add(data).addOnSuccessListener {
-                        updateChatPreview("Voice message"); toast("Voice message ပို့ပြီးပါပြီ"); file.delete()
-                    }.addOnFailureListener { error ->
-                        ref.delete(); file.delete(); toast(error.message ?: "Voice message save failed")
-                    }
-            }.addOnFailureListener { error -> ref.delete(); file.delete(); toast(error.message ?: "Audio link failed") }
-        }.addOnFailureListener { error -> file.delete(); toast(error.message ?: "Voice upload failed. Storage Rules ကိုစစ်ပါ") }
+        try {
+            val bytes = file.readBytes()
+            if (bytes.size > MAX_AUDIO_SIZE_BYTES) {
+                file.delete()
+                toast("Voice message က 450 KB ကျော်နေပါတယ်။ ပိုတိုအောင် အသံသွင်းပါ")
+                return
+            }
+            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            val data = hashMapOf<String, Any>(
+                "senderId" to uid,
+                "text" to "Voice message",
+                "messageType" to "audio",
+                "audioBase64" to encoded,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "seenBy" to listOf(uid)
+            )
+            toast("Voice message ပို့နေပါတယ်...")
+            FirebaseManager.db.collection("chats").document(chatId).collection("messages")
+                .add(data).addOnSuccessListener {
+                    updateChatPreview("Voice message")
+                    toast("Voice message ပို့ပြီးပါပြီ")
+                    file.delete()
+                }.addOnFailureListener { error ->
+                    file.delete()
+                    toast(error.message ?: "Voice message save failed")
+                }
+        } catch (error: Exception) {
+            file.delete()
+            toast(error.message ?: "Voice message ပြင်ဆင်လို့မရပါ")
+        }
+    }
+
+    private fun playVoiceMessageBase64(encoded: String, button: TextView) {
+        var tempFile: File? = null
+        try {
+            audioPlayer?.release()
+            audioPlayer = null
+            button.text = "…"
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            tempFile = File(cacheDir, "ftc_play_" + System.currentTimeMillis() + ".m4a")
+            tempFile.writeBytes(bytes)
+            val player = MediaPlayer()
+            audioPlayer = player
+            player.setDataSource(tempFile.absolutePath)
+            val playbackFile = tempFile
+            player.setOnPreparedListener { it.start(); button.text = "⏸" }
+            player.setOnCompletionListener {
+                it.release()
+                if (audioPlayer === it) audioPlayer = null
+                playbackFile.delete()
+                button.text = "▶ Play voice"
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                mp.release()
+                if (audioPlayer === mp) audioPlayer = null
+                playbackFile.delete()
+                button.text = "▶ Play voice"
+                toast("အသံဖိုင်ဖွင့်မရပါ")
+                true
+            }
+            player.prepareAsync()
+        } catch (error: Exception) {
+            audioPlayer?.release()
+            audioPlayer = null
+            tempFile?.delete()
+            button.text = "▶ Play voice"
+            toast(error.message ?: "အသံဖိုင်ဖွင့်မရပါ")
+        }
     }
 
     private fun playVoiceMessage(url: String, button: TextView) {
@@ -329,58 +376,7 @@ class ChatActivity : Activity() {
     }
 
     private fun sendVideo(uri: Uri) {
-        val uid = FirebaseManager.currentUid() ?: return
-        val mime = contentResolver.getType(uri) ?: "video/mp4"
-        if (!mime.startsWith("video/")) { toast("Video file မဟုတ်ပါ"); return }
-
-        // Some gallery/document providers do not expose a file length through
-        // AssetFileDescriptor. Query OpenableColumns.SIZE first; if unavailable,
-        // let Firebase Storage Rules enforce the 30 MB server-side limit.
-        val videoSize = try {
-            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L
-                } else -1L
-            } ?: -1L
-        } catch (_: Exception) {
-            -1L
-        }
-        if (videoSize == 0L) {
-            toast("Video file ဗလာဖြစ်နေပါတယ်။ အခြားဖိုင်ရွေးပါ။")
-            return
-        }
-        if (videoSize > MAX_VIDEO_SIZE_BYTES) {
-            toast("Video က 30 MB ထက်ကြီးနေပါတယ်။ 30 MB အောက်ဖိုင်ရွေးပါ။")
-            return
-        }
-
-        toast("Video ပို့နေပါတယ်...")
-        val ref = FirebaseStorage.getInstance().reference
-            .child("chat_media/" + chatId + "/" + uid + "/" + System.currentTimeMillis())
-        ref.putFile(uri).addOnSuccessListener {
-            ref.downloadUrl.addOnSuccessListener { downloadUri ->
-                val data = hashMapOf<String, Any>(
-                    "senderId" to uid,
-                    "text" to "Video",
-                    "messageType" to "video",
-                    "videoUrl" to downloadUri.toString(),
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "seenBy" to listOf(uid)
-                )
-                FirebaseManager.db.collection("chats").document(chatId).collection("messages")
-                    .add(data).addOnSuccessListener {
-                        updateChatPreview("Video")
-                        toast("Video ပို့ပြီးပါပြီ")
-                    }.addOnFailureListener { error ->
-                        ref.delete()
-                        toast(error.message ?: "Video message save failed. Uploaded file cleanup started.")
-                    }
-            }.addOnFailureListener { error ->
-                ref.delete()
-                toast(error.message ?: "Video link failed. Uploaded file cleanup started.")
-            }
-        }.addOnFailureListener { toast(it.message ?: "Video upload failed. Storage Rules ကို စစ်ပါ") }
+        toast("Video ပို့ရန် Cloud Storage လိုအပ်ပါတယ်။ လက်ရှိ Firebase Plan မှာ Storage မဖွင့်ရသေးလို့ မပို့နိုင်သေးပါ။")
     }
 
     private fun updateChatPreview(preview: String) {
@@ -500,6 +496,7 @@ class ChatActivity : Activity() {
                     val imageData = doc.getString("imageBase64")
                     val videoUrl = doc.getString("videoUrl")
                     val audioUrl = doc.getString("audioUrl")
+                    val audioBase64 = doc.getString("audioBase64")
                     val deleted = doc.getBoolean("deleted") == true
                     if (deleted) {
                         row.addView(TextView(this).apply {
@@ -509,7 +506,7 @@ class ChatActivity : Activity() {
                             setPadding(14, 10, 14, 10)
                             background = bubble(bubbleDark, 20f)
                         }, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72).toInt(), -2))
-                    } else if (!audioUrl.isNullOrBlank()) {
+                    } else if (!audioBase64.isNullOrBlank() || !audioUrl.isNullOrBlank()) {
                         val play = TextView(this)
                         play.text = "▶ Play voice"
                         play.textSize = 15f
@@ -525,10 +522,12 @@ class ChatActivity : Activity() {
                                     audioPlayer?.start()
                                     play.text = "⏸"
                                 } else {
-                                    playVoiceMessage(audioUrl, play)
+                                    if (!audioBase64.isNullOrBlank()) playVoiceMessageBase64(audioBase64, play)
+                                    else playVoiceMessage(audioUrl!!, play)
                                 }
                             } catch (_: Exception) {
-                                playVoiceMessage(audioUrl, play)
+                                if (!audioBase64.isNullOrBlank()) playVoiceMessageBase64(audioBase64, play)
+                                else playVoiceMessage(audioUrl!!, play)
                             }
                         }
                         row.addView(play, LinearLayout.LayoutParams(dp(190), -2))
@@ -647,23 +646,15 @@ class ChatActivity : Activity() {
                 val messageRef = FirebaseManager.db.collection("chats").document(chatId)
                     .collection("messages").document(id)
                 messageRef.get().addOnSuccessListener { snapshot ->
-                    val videoUrl = snapshot.getString("videoUrl")
-                    val audioUrl = snapshot.getString("audioUrl")
                     messageRef.update(mapOf(
                         "text" to "This message was deleted",
                         "deleted" to true,
                         "imageBase64" to FieldValue.delete(),
                         "videoUrl" to FieldValue.delete(),
-                        "audioUrl" to FieldValue.delete()
+                        "audioUrl" to FieldValue.delete(),
+                        "audioBase64" to FieldValue.delete()
                     )).addOnSuccessListener {
-                        if (!videoUrl.isNullOrBlank() || !audioUrl.isNullOrBlank()) {
-                            try {
-                                FirebaseStorage.getInstance().getReferenceFromUrl(videoUrl?.takeIf { it.isNotBlank() } ?: audioUrl!!).delete()
-                                    .addOnFailureListener { toast("Message deleted; video cleanup may need retry") }
-                            } catch (_: Exception) {
-                                toast("Message deleted; video cleanup could not start")
-                            }
-                        }
+                        // Media payload fields are cleared from the Firestore message.
                     }.addOnFailureListener { toast(it.message ?: "Delete failed") }
                 }.addOnFailureListener { toast(it.message ?: "Could not load message") }
             }.show()
