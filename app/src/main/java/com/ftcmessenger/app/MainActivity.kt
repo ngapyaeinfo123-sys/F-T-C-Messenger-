@@ -331,6 +331,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(16, 10, 16, 10)
+            tag = name
             setOnClickListener { action() }
         }
         val avatar = ImageView(this).apply {
