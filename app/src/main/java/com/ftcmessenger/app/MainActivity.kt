@@ -225,9 +225,18 @@ class MainActivity : Activity() {
             )
         }
         stories.addView(createStory)
+        val storyLoading = TextView(this).apply {
+            text = "Loading stories..."
+            textSize = 13f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        stories.addView(storyLoading, LinearLayout.LayoutParams(-2, dp(108)))
 
         db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
             .addOnSuccessListener { result ->
+                stories.removeView(storyLoading)
                 // Show one latest active story per person instead of repeating a circle
                 // when the same person has posted more than one story.
                 val latestStories = result.documents
@@ -268,7 +277,10 @@ class MainActivity : Activity() {
                         stories.addView(story)
                     }
                 }
-            }.addOnFailureListener { toast(it.message ?: "Could not load stories") }
+            }.addOnFailureListener {
+                storyLoading.text = "Stories unavailable"
+                toast(it.message ?: "Could not load stories")
+            }
 
         content.addView(TextView(this).apply {
             text = "Chats"
