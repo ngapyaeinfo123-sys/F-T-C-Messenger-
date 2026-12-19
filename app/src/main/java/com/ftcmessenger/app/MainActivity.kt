@@ -149,7 +149,7 @@ class MainActivity : Activity() {
             textSize = 17f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            singleLine = true
+            setSingleLine(true)
             setPadding(18, 8, 18, 8)
             background = rounded(Color.rgb(48, 48, 48), 32f)
         }
@@ -197,7 +197,12 @@ class MainActivity : Activity() {
         createStory.addView(TextView(this).apply {
             text = "Your story"; textSize = 12f; setTextColor(Color.LTGRAY)
         })
-        createStory.setOnClickListener {\n            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICK_STORY)\n        }
+        createStory.setOnClickListener {
+            startActivityForResult(
+                Intent(Intent.ACTION_GET_CONTENT).setType("image/*"),
+                PICK_STORY
+            )
+        }
         stories.addView(createStory)
 
         db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
