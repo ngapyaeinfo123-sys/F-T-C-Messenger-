@@ -120,7 +120,11 @@ class ChatActivity : Activity() {
         root.addView(bottom)
         setContentView(root)
         sendButton.setOnClickListener { sendMessage() }
-        loadMessages()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::chatId.isInitialized && chatId.isNotEmpty()) loadMessages()
     }
 
     @Deprecated("Deprecated in Android API")
