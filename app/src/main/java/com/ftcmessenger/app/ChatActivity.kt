@@ -34,6 +34,7 @@ class ChatActivity : Activity() {
     private lateinit var replyPreview: TextView
     private var isGroupChat = false
     private val senderNameCache = mutableMapOf<String, String>()
+    private val senderNameLoading = mutableSetOf<String>()
     private var replyId: String? = null
     private var replyBody: String? = null
     private var messagesListener: ListenerRegistration? = null
@@ -320,7 +321,7 @@ class ChatActivity : Activity() {
                             setPadding(10, 0, 10, 3)
                         }
                         row.addView(senderLabel)
-                        if (!senderNameCache.containsKey(sender)) {
+                        if (!senderNameCache.containsKey(sender) && senderNameLoading.add(sender)) {
                             FirebaseManager.db.collection("users").document(sender).get()
                                 .addOnSuccessListener { user ->
                                     val displayName = user.getString("name")
@@ -328,8 +329,10 @@ class ChatActivity : Activity() {
                                         ?: user.getString("ftcId")
                                         ?: "Member"
                                     senderNameCache[sender] = displayName
+                                    senderNameLoading.remove(sender)
                                     senderLabel.text = displayName
                                 }
+                                .addOnFailureListener { senderNameLoading.remove(sender) }
                         }
                     }
                     val reply = doc.getString("replyText")
