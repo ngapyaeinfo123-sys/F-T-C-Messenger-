@@ -10,11 +10,11 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
-            android:name="com.ftcmessenger.app.ChatActivity"
+            android:name=".ChatActivity"
             android:exported="false" />
 
         <activity
-            android:name="com.ftcmessenger.app.MainActivity"
+            android:name=".MainActivity"
             android:exported="true">
 
             <intent-filter>
@@ -25,5 +25,5 @@
         </activity>
 
     </application>
-</manifest>
 
+</manifest>
