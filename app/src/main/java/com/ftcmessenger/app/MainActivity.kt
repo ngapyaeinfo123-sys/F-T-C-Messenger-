@@ -586,7 +586,7 @@ class MainActivity : Activity() {
                     db.collection("users").document(friendUid).get().addOnSuccessListener { user ->
                         val label = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
                         friendList.addView(CheckBox(this).apply {
-                            text = label; textSize = 16f; setTextColor(Color.BLACK)
+                            text = label; textSize = 16f; setTextColor(Color.WHITE)
                             setOnCheckedChangeListener { _, checked ->
                                 if (checked) selectedFriends.add(friendUid) else selectedFriends.remove(friendUid)
                             }
