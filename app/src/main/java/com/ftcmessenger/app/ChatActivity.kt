@@ -11,6 +11,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.util.Base64
 import android.view.Gravity
@@ -208,13 +209,21 @@ class ChatActivity : Activity() {
         val mime = contentResolver.getType(uri) ?: "video/mp4"
         if (!mime.startsWith("video/")) { toast("Video file မဟုတ်ပါ"); return }
 
+        // Some gallery/document providers do not expose a file length through
+        // AssetFileDescriptor. Query OpenableColumns.SIZE first; if unavailable,
+        // let Firebase Storage Rules enforce the 30 MB server-side limit.
         val videoSize = try {
-            contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L
+                } else -1L
+            } ?: -1L
         } catch (_: Exception) {
             -1L
         }
-        if (videoSize < 0L) {
-            toast("Video အရွယ်အစားကို မစစ်ဆေးနိုင်ပါ။ အခြားဖိုင်ရွေးပါ။")
+        if (videoSize == 0L) {
+            toast("Video file ဗလာဖြစ်နေပါတယ်။ အခြားဖိုင်ရွေးပါ။")
             return
         }
         if (videoSize > MAX_VIDEO_SIZE_BYTES) {
