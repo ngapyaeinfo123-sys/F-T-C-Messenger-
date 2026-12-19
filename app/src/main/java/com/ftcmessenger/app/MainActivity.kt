@@ -310,14 +310,33 @@ class MainActivity : Activity() {
             setOnClickListener { showFindFriends() }
         }
         header.addView(compose)
-        val myProfile = ImageView(this).apply {
+        val myProfile = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = rounded(blue, 50f); clipToOutline = true
+            background = rounded(blue, 50f)
+            clipToOutline = true
+            isClickable = true
+            isFocusable = true
             setOnClickListener { showProfile() }
         }
+        val myProfilePhoto = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        myProfile.addView(myProfilePhoto, FrameLayout.LayoutParams(-1, -1))
+        val myProfileInitial = TextView(this).apply {
+            text = "?"
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        myProfile.addView(myProfileInitial, FrameLayout.LayoutParams(-1, -1))
         db.collection("users").document(myUid()).get().addOnSuccessListener { me ->
-            me.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let { showPhoto(myProfile, it) }
+            val displayName = me.getString("name")?.trim().orEmpty()
+            myProfileInitial.text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            me.getString("photoBase64")?.takeIf { it.isNotBlank() }?.let {
+                showPhoto(myProfilePhoto, it)
+                myProfileInitial.visibility = android.view.View.GONE
+            }
         }
         header.addView(myProfile)
         root.addView(header)
