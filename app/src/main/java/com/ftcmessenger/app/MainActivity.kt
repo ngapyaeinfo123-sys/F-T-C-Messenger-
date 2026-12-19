@@ -898,7 +898,7 @@ class MainActivity : Activity() {
         })
         addMenuSection("About")
         root.addView(TextView(this).apply {
-            text = "FTC Messenger  ·  Version 1.0"
+            text = "FTC Messenger  ·  Version 1.2"
             textSize = 14f
             setTextColor(Color.rgb(170, 170, 170))
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -982,7 +982,6 @@ class MainActivity : Activity() {
                 .addOnSuccessListener { selectedPhotoBase64 = null; toast("Profile saved"); showHome() }
                 .addOnFailureListener { toast(it.message ?: "Save failed") }
         }
-        addButton("BACK") { showHome() }
     }
 
     @Deprecated("Deprecated in Android API")
