@@ -84,80 +84,188 @@ class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     private fun showLogin() {
-        // Center the complete sign-in form and place the FTC app mark behind it.
         val screen = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(4, 10, 22))
+            setBackgroundColor(Color.rgb(4, 10, 28))
         }
 
+        // Large, subtle FTC watermark behind the login panel.
         val watermark = ImageView(this).apply {
-            setImageResource(com.ftcmessenger.app.R.drawable.ic_ftc_launcher)
+            setImageResource(R.drawable.ic_ftc_launcher)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            alpha = 0.16f
+            alpha = 0.13f
             contentDescription = null
         }
-        screen.addView(watermark, FrameLayout.LayoutParams(dp(280), dp(280), Gravity.CENTER))
+        screen.addView(watermark, FrameLayout.LayoutParams(dp(300), dp(300), Gravity.CENTER))
 
-        root = LinearLayout(this).apply {
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            overScrollMode = ScrollView.OVER_SCROLL_NEVER
+        }
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(28), dp(24), dp(28), dp(24))
-            background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            setPadding(dp(24), dp(26), dp(24), dp(26))
         }
+
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.ic_ftc_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "FTC Messenger logo"
+        }
+        content.addView(logo, LinearLayout.LayoutParams(dp(104), dp(104)).apply {
+            gravity = Gravity.CENTER
+            bottomMargin = dp(8)
+        })
 
         val brand = TextView(this).apply {
             text = "FTC MESSENGER"
-            textSize = 29f
+            textSize = 27f
             typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.08f
+            letterSpacing = 0.07f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setShadowLayer(12f, 0f, 0f, Color.rgb(0, 95, 220))
-            setPadding(0, 0, 0, dp(8))
+            setShadowLayer(12f, 0f, 0f, Color.rgb(0, 110, 255))
         }
-        root.addView(brand, LinearLayout.LayoutParams(-1, -2))
+        content.addView(brand, LinearLayout.LayoutParams(-1, -2))
 
         val tagline = TextView(this).apply {
             text = "Connect • Chat • Share"
             textSize = 14f
-            setTextColor(Color.rgb(170, 195, 225))
+            setTextColor(Color.rgb(150, 190, 240))
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(22))
+            setPadding(0, dp(4), 0, dp(20))
         }
-        root.addView(tagline, LinearLayout.LayoutParams(-1, -2))
+        content.addView(tagline)
 
-        val email = addInput("Email")
-        val password = addInput("Password").apply { inputType = 129 }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(17, 34, 72), Color.rgb(12, 24, 52))
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(45, 125, 245))
+            }
+            elevation = dp(8).toFloat()
+        }
 
-        addButton("LOGIN") {
+        val welcome = TextView(this).apply {
+            text = "Welcome Back!"
+            textSize = 23f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        card.addView(welcome)
+
+        val subtitle = TextView(this).apply {
+            text = "Login to your account"
+            textSize = 14f
+            setTextColor(Color.rgb(175, 195, 225))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(16))
+        }
+        card.addView(subtitle)
+
+        fun loginField(hintText: String, isPassword: Boolean = false): EditText {
+            val field = EditText(this).apply {
+                hint = hintText
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                setHintTextColor(Color.rgb(165, 180, 210))
+                setSingleLine(true)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(24, 43, 82))
+                    cornerRadius = dp(15).toFloat()
+                    setStroke(dp(1), Color.rgb(65, 100, 170))
+                }
+                if (isPassword) inputType = 129
+            }
+            card.addView(field, LinearLayout.LayoutParams(-1, dp(56)).apply {
+                bottomMargin = dp(12)
+            })
+            return field
+        }
+
+        val email = loginField("Email")
+        val password = loginField("Password", true)
+
+        val forgot = TextView(this).apply {
+            text = "Forgot Password?"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(65, 180, 255))
+            gravity = Gravity.END
+            setPadding(0, dp(2), dp(2), dp(14))
+        }
+        card.addView(forgot)
+
+        fun actionButton(label: String, primary: Boolean, action: () -> Unit) {
+            val button = Button(this).apply {
+                text = label
+                textSize = 16f
+                isAllCaps = false
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                background = if (primary) {
+                    GradientDrawable(
+                        GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(Color.rgb(25, 105, 245), Color.rgb(25, 170, 255))
+                    ).apply { cornerRadius = dp(28).toFloat() }
+                } else {
+                    GradientDrawable().apply {
+                        setColor(Color.TRANSPARENT)
+                        cornerRadius = dp(28).toFloat()
+                        setStroke(dp(1), Color.rgb(115, 155, 220))
+                    }
+                }
+                setOnClickListener { action() }
+            }
+            card.addView(button, LinearLayout.LayoutParams(-1, dp(54)).apply {
+                bottomMargin = dp(10)
+            })
+        }
+
+        actionButton("Login", true) {
             val e = email.text.toString().trim()
             val p = password.text.toString()
-            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.isEmpty()) { toast("Enter a valid email and password"); return@addButton }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.isEmpty()) {
+                toast("Enter a valid email and password")
+                return@actionButton
+            }
             auth.signInWithEmailAndPassword(e, p)
                 .addOnSuccessListener { saveUserProfile(); showHome() }
                 .addOnFailureListener { toast(it.message ?: "Login failed") }
         }
-        addButton("CREATE ACCOUNT") {
+
+        actionButton("Create Account", false) {
             val e = email.text.toString().trim()
             val p = password.text.toString()
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.length < 6) {
-                toast("Enter a valid email and password (at least 6 characters)"); return@addButton
+                toast("Enter a valid email and password (at least 6 characters)")
+                return@actionButton
             }
             auth.createUserWithEmailAndPassword(e, p)
                 .addOnSuccessListener { saveUserProfile(); showHome() }
                 .addOnFailureListener { toast(it.message ?: "Registration failed") }
         }
-        addButton("FORGOT PASSWORD?") {
+
+        forgot.setOnClickListener {
             val e = email.text.toString().trim()
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) {
                 toast("အရင် Email မှန်မှန်ထည့်ပါ")
-                return@addButton
+                return@setOnClickListener
             }
             auth.sendPasswordResetEmail(e)
                 .addOnSuccessListener { toast("Password reset link ကို Email ပို့ပြီးပါပြီ") }
                 .addOnFailureListener { toast(it.message ?: "Password reset email မပို့နိုင်ပါ") }
         }
 
-        screen.addView(root, FrameLayout.LayoutParams(-1, -1))
+        content.addView(card, LinearLayout.LayoutParams(-1, -2))
+        scroll.addView(content)
+        screen.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         setContentView(screen)
     }
 
