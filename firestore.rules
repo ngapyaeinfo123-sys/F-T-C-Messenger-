@@ -109,7 +109,10 @@ service cloud.firestore {
             .hasOnly(["seenBy", "reaction", "text", "deleted"])
           && (
             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["seenBy"])
-              || (request.resource.data.seenBy is list
+              || (resource.data.seenBy is list
+                && request.resource.data.seenBy is list
+                && request.resource.data.seenBy.hasAll(resource.data.seenBy)
+                && request.resource.data.seenBy.size() <= resource.data.seenBy.size() + 1
                 && request.auth.uid in request.resource.data.seenBy))
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["reaction"])
               || request.resource.data.reaction in ["👍", "❤️"])
