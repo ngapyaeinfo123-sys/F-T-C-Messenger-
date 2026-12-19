@@ -510,16 +510,25 @@ class ChatActivity : Activity() {
                             background = bubble(bubbleDark, 20f)
                         }, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.72).toInt(), -2))
                     } else if (!audioUrl.isNullOrBlank()) {
-                        val play = TextView(this).apply {
-                            text = "▶ Play voice"; textSize = 15f; setTextColor(Color.WHITE)
-                            setPadding(dp(16), dp(12), dp(16), dp(12))
-                            background = bubble(if (mine) blue else bubbleDark, 20f)
-                            setOnClickListener {
-                                try {
-                                    if (audioPlayer?.isPlaying == true) { audioPlayer?.pause(); text = "▶ Resume voice" }
-                                    else if (audioPlayer != null) { audioPlayer?.start(); text = "⏸" }
-                                    else playVoiceMessage(audioUrl, this)
-                                } catch (_: Exception) { playVoiceMessage(audioUrl, this) }
+                        val play = TextView(this)
+                        play.text = "▶ Play voice"
+                        play.textSize = 15f
+                        play.setTextColor(Color.WHITE)
+                        play.setPadding(dp(16), dp(12), dp(16), dp(12))
+                        play.background = bubble(if (mine) blue else bubbleDark, 20f)
+                        play.setOnClickListener {
+                            try {
+                                if (audioPlayer?.isPlaying == true) {
+                                    audioPlayer?.pause()
+                                    play.text = "▶ Resume voice"
+                                } else if (audioPlayer != null) {
+                                    audioPlayer?.start()
+                                    play.text = "⏸"
+                                } else {
+                                    playVoiceMessage(audioUrl, play)
+                                }
+                            } catch (_: Exception) {
+                                playVoiceMessage(audioUrl, play)
                             }
                         }
                         row.addView(play, LinearLayout.LayoutParams(dp(190), -2))
