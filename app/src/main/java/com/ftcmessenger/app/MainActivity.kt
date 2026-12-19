@@ -1016,14 +1016,27 @@ class MainActivity : Activity() {
                             setPadding(dp(12), dp(10), dp(12), dp(10))
                             background = rounded(Color.rgb(38, 38, 38), 14f)
                         }
-                        val image = ImageView(this).apply {
-                            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
-                            setBackground(rounded(Color.LTGRAY, 28f))
-                            scaleType = ImageView.ScaleType.CENTER_CROP
+                        val avatar = FrameLayout(this).apply {
+                            background = rounded(Color.rgb(55, 75, 105), 28f)
                             clipToOutline = true
                         }
-                        user.getString("photoBase64")?.takeIf { it.isNotEmpty() }?.let { showPhoto(image, it) }
-                        card.addView(image)
+                        val image = ImageView(this).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                        }
+                        avatar.addView(image, FrameLayout.LayoutParams(-1, -1))
+                        val initials = TextView(this).apply {
+                            text = name.trim().firstOrNull()?.uppercase() ?: "?"
+                            textSize = 22f
+                            typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(Color.WHITE)
+                            gravity = Gravity.CENTER
+                        }
+                        avatar.addView(initials, FrameLayout.LayoutParams(-1, -1))
+                        user.getString("photoBase64")?.takeIf { it.isNotEmpty() }?.let {
+                            showPhoto(image, it)
+                            initials.visibility = android.view.View.GONE
+                        }
+                        card.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)))
                         card.addView(TextView(this).apply {
                             text = "$name\n$id"; textSize = 15f
                             setTextColor(Color.WHITE); setPadding(dp(12), 0, dp(8), 0)
