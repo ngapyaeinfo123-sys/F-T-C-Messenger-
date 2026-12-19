@@ -3,13 +3,13 @@ package com.ftcmessenger.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
 import android.graphics.Color
 import android.view.Gravity
 import android.widget.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.SetOptions
 
 class MainActivity : Activity() {
 
@@ -51,13 +51,11 @@ class MainActivity : Activity() {
     private fun addBack(root: LinearLayout) {
         val back = Button(this).apply { text = "BACK" }
         root.addView(back)
+
         back.setOnClickListener {
             val user = auth.currentUser
-            if (user != null) {
-                showHome(makeFtcId(user.uid))
-            } else {
-                showLogin()
-            }
+            if (user != null) showHome(makeFtcId(user.uid))
+            else showLogin()
         }
     }
 
@@ -137,16 +135,11 @@ class MainActivity : Activity() {
 
         userRef.get().addOnSuccessListener { document ->
             if (document.exists()) {
-                userRef.update(
-                    mapOf(
-                        "ftcId" to ftcId,
-                        "email" to FieldValue.delete()
-                    )
-                ).addOnSuccessListener {
-                    showHome(ftcId)
-                }.addOnFailureListener {
-                    toast("Profile update failed: ${it.message}")
-                }
+                userRef.update("ftcId", ftcId)
+                    .addOnSuccessListener { showHome(ftcId) }
+                    .addOnFailureListener {
+                        toast("Profile update failed: ${it.message}")
+                    }
             } else {
                 userRef.set(profile)
                     .addOnSuccessListener { showHome(ftcId) }
@@ -241,8 +234,7 @@ class MainActivity : Activity() {
                         return@addOnSuccessListener
                     }
 
-                    val found = documents.documents[0]
-                    val friendUid = found.id
+                    val friendUid = documents.documents[0].id
 
                     if (friendUid == myUid) {
                         result.text = "This is your own FTC ID"
@@ -304,12 +296,13 @@ class MainActivity : Activity() {
 
         addTitle(root, "FRIEND REQUESTS")
 
-        root.addView(TextView(this).apply {
+        val status = TextView(this).apply {
             text = "Loading requests..."
             setTextColor(white)
             tag = "request_status"
-        })
+        }
 
+        root.addView(status)
         addBack(root)
         setContentView(root)
 
@@ -338,13 +331,8 @@ class MainActivity : Activity() {
                         setTextColor(white)
                     })
 
-                    val accept = Button(this).apply {
-                        text = "ACCEPT"
-                    }
-
-                    val reject = Button(this).apply {
-                        text = "REJECT"
-                    }
+                    val accept = Button(this).apply { text = "ACCEPT" }
+                    val reject = Button(this).apply { text = "REJECT" }
 
                     item.addView(accept)
                     item.addView(reject)
@@ -370,10 +358,7 @@ class MainActivity : Activity() {
         accepted: Boolean
     ) {
         val myUid = auth.currentUser?.uid ?: return
-
-        val requestRef = db.collection("friendRequests")
-            .document(requestId)
-
+        val requestRef = db.collection("friendRequests").document(requestId)
         val batch = db.batch()
 
         batch.update(
@@ -452,22 +437,71 @@ class MainActivity : Activity() {
                         .get()
                         .addOnSuccessListener { profile ->
 
-                            val friendId =
-                                profile.getString("ftcId")
-                                    ?: makeFtcId(friendUid)
+                            val friendId = profile.getString("ftcId")
+                                ?: makeFtcId(friendUid)
 
-                            root.addView(TextView(this).apply {
+                            val item = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(0, 12, 0, 12)
+                            }
+
+                            val name = TextView(this).apply {
                                 text = friendId
                                 textSize = 18f
                                 setTextColor(white)
-                                setPadding(0, 15, 0, 15)
-                            })
+                            }
+
+                            val chat = Button(this).apply {
+                                text = "OPEN CHAT"
+                            }
+
+                            item.addView(name)
+                            item.addView(chat)
+                            root.addView(item)
+
+                            chat.setOnClickListener {
+                                openDirectChat(myUid, friendUid)
+                            }
                         }
                 }
             }
             .addOnFailureListener {
                 status.text = "Load failed: ${it.message}"
             }
+    }
+
+    private fun openDirectChat(myUid: String, friendUid: String) {
+        val chatId = listOf(myUid, friendUid).sorted().joinToString("_")
+        val chatRef = db.collection("chats").document(chatId)
+
+        chatRef.get()
+            .addOnSuccessListener { existing ->
+                if (existing.exists()) {
+                    launchChat(chatId)
+                } else {
+                    val chatData = hashMapOf<String, Any>(
+                        "members" to listOf(myUid, friendUid).sorted(),
+                        "type" to "direct"
+                    )
+
+                    chatRef.set(chatData)
+                        .addOnSuccessListener {
+                            launchChat(chatId)
+                        }
+                        .addOnFailureListener {
+                            toast("Chat create failed: ${it.message}")
+                        }
+                }
+            }
+            .addOnFailureListener {
+                toast("Chat open failed: ${it.message}")
+            }
+    }
+
+    private fun launchChat(chatId: String) {
+        val intent = Intent(this, ChatActivity::class.java)
+        intent.putExtra("chatId", chatId)
+        startActivity(intent)
     }
 
     private fun toast(message: String) {
