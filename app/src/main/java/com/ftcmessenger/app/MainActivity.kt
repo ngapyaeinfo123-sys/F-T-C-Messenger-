@@ -31,7 +31,7 @@ class MainActivity : Activity() {
     private var selectedPhotoBase64: String? = null
     private var profilePhotoView: ImageView? = null
 
-    companion object { private const val PICK_IMAGE = 1001 }
+    companion object { private const val PICK_IMAGE = 1001; private const val PICK_STORY = 1002 }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -197,15 +197,14 @@ class MainActivity : Activity() {
         createStory.addView(TextView(this).apply {
             text = "Your story"; textSize = 12f; setTextColor(Color.LTGRAY)
         })
-        createStory.setOnClickListener { showProfile() }
+        createStory.setOnClickListener {\n            startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICK_STORY)\n        }
         stories.addView(createStory)
 
-        db.collection("friendships").whereArrayContains("members", myUid()).get()
+        db.collection("stories").whereGreaterThan("expiresAt", java.util.Date()).get()
             .addOnSuccessListener { result ->
-                result.documents.forEach { doc ->
-                    val members = doc.get("members") as? List<*>
-                    val friendUid = members?.filterIsInstance<String>()?.firstOrNull { it != myUid() } ?: return@forEach
-                    db.collection("users").document(friendUid).get().addOnSuccessListener { user ->
+                result.documents.forEach { storyDoc ->
+                    val ownerUid = storyDoc.getString("ownerUid") ?: return@forEach
+                    db.collection("users").document(ownerUid).get().addOnSuccessListener { user ->
                         val name = user.getString("name") ?: user.getString("ftcId") ?: "Friend"
                         val story = LinearLayout(this).apply {
                             orientation = LinearLayout.VERTICAL
@@ -223,6 +222,11 @@ class MainActivity : Activity() {
                         story.addView(TextView(this).apply {
                             text = name.take(12); textSize = 12f; setTextColor(Color.WHITE)
                         })
+                        story.setOnClickListener {
+                            val photo = storyDoc.getString("photoBase64")
+                            if (photo.isNullOrBlank()) toast("Story unavailable")
+                            else showStory(photo, name)
+                        }
                         stories.addView(story)
                     }
                 }
@@ -372,14 +376,24 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == PICK_IMAGE && resultCode == RESULT_OK) {
+        if ((requestCode == PICK_IMAGE || requestCode == PICK_STORY) && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try {
                 val encoded = compressPhoto(uri)
-                if (encoded == null) { toast("Photo is too large or cannot be read"); return }
-                selectedPhotoBase64 = encoded
-                profilePhotoView?.let { showPhoto(it, encoded) }
-                toast("Photo selected. Press SAVE PROFILE")
+                if (encoded == null) { toast("Photo cannot be read"); return }
+                if (requestCode == PICK_STORY) {
+                    db.collection("stories").add(mapOf(
+                        "ownerUid" to myUid(),
+                        "photoBase64" to encoded,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "expiresAt" to java.util.Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L)
+                    )).addOnSuccessListener { toast("Story added for 24 hours"); showHome() }
+                        .addOnFailureListener { toast(it.message ?: "Story upload failed") }
+                } else {
+                    selectedPhotoBase64 = encoded
+                    profilePhotoView?.let { showPhoto(it, encoded) }
+                    toast("Photo selected. Press SAVE PROFILE")
+                }
             } catch (e: Exception) { toast("Photo error: ${e.message}") }
         }
     }
@@ -443,6 +457,23 @@ class MainActivity : Activity() {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    private fun showStory(base64: String, ownerName: String) {
+        try {
+            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+            val image = ImageView(this).apply {
+                setImageBitmap(bitmap)
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            android.app.AlertDialog.Builder(this)
+                .setTitle(ownerName + "'s Story")
+                .setView(image)
+                .setPositiveButton("Close", null)
+                .show()
+        } catch (_: Exception) { toast("Could not open story") }
     }
 
     private fun showPhoto(view: ImageView, base64: String) {
